@@ -1,0 +1,61 @@
+[project]
+name = "assembly-rag-ci"
+version = "0.1.0"
+description = "국회 의안 검색 색인의 증분 갱신 정합성과 PR 평가 게이트의 검출력·오탐률 측정"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "박성윤" }]
+requires-python = ">=3.10,<3.14"
+dependencies = [
+    "rag-eval-harness",
+    "httpx>=0.27",
+    "numpy>=1.26",
+    "pyyaml>=6",
+    "sentence-transformers>=3.0",
+    "torch>=2.3",
+]
+
+[project.optional-dependencies]
+# 골든셋 후보 수집용 BM25 (Kiwi 형태소). 게이트 실행에는 필요 없다.
+golden = ["rag-eval-harness[kiwi]"]
+
+[project.scripts]
+arc = "assembly_rag.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[tool.uv.sources]
+rag-eval-harness = { git = "https://github.com/parksungyun0411/rag-eval-harness", branch = "main" }
+# GitHub 호스티드 러너(리눅스)에서는 CUDA 없는 CPU 휠만 받는다.
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/assembly_rag"]
+
+[tool.hatch.metadata]
+allow-direct-references = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+# 한국어 문서 문자열 줄 길이는 포매터에 맡긴다
+ignore = ["E501"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["assembly_rag"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,18 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+dist/
+build/
+*.egg-info/
+.env
+.DS_Store
+# 수집 원본·스냅샷·색인·캐시는 재생성 가능하므로 커밋하지 않는다.
+# 게이트용 고정 코퍼스(data/gate/)와 골든셋(data/golden/)만 커밋한다.
+data/raw/
+data/snapshots/
+data/index/
+.cache/
+results/runs/
+results/tmp/
