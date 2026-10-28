@@ -1,0 +1,52 @@
+{
+  "snapshot": "data/gate/v1",
+  "start": "2026-08-01",
+  "end": "2026-10-27",
+  "n_bills": 737,
+  "n_queries": 45,
+  "fingerprint": "de9e558bfd74e062",
+  "numeric_check": {
+    "content": {
+      "n_index": 728,
+      "n_truth": 728,
+      "stale_text": 0,
+      "stale_meta": 0,
+      "zombie": 0,
+      "missing": 0,
+      "stale_rate": 0.0,
+      "missing_rate": 0.0
+    },
+    "vectors": {
+      "n_common": 1643,
+      "max_abs": 1.043081283569336e-07,
+      "mean_abs_max": 3.588539494368193e-09,
+      "n_nonzero": 79
+    },
+    "retrieval": {
+      "n_queries": 45,
+      "k": 10,
+      "pending_only": false,
+      "set_mismatch": 0,
+      "order_mismatch": 0,
+      "top1_mismatch": 0,
+      "set_mismatch_rate": 0.0,
+      "order_mismatch_rate": 0.0,
+      "top1_mismatch_rate": 0.0,
+      "mean_jaccard": 1.0
+    },
+    "retrieval_pending": {
+      "n_queries": 45,
+      "k": 10,
+      "pending_only": true,
+      "set_mismatch": 0,
+      "order_mismatch": 0,
+      "top1_mismatch": 0,
+      "set_mismatch_rate": 0.0,
+      "order_mismatch_rate": 0.0,
+      "top1_mismatch_rate": 0.0,
+      "mean_jaccard": 1.0
+    },
+    "rebuild_seconds": 23.6,
+    "n_chunks": 1643
+  }
+}
