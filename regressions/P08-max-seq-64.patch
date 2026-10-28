@@ -1,0 +1,16 @@
+제목: 임베딩 최대 입력 길이 512 → 64 토큰
+분류: 임베딩 입력
+
+diff --git a/configs/pipeline.yaml b/configs/pipeline.yaml
+index d45ef67..84bdfb1 100644
+--- a/configs/pipeline.yaml
++++ b/configs/pipeline.yaml
+@@ -7,7 +7,7 @@ embedding:
+   # e5 계열은 질의·문서 앞에 접두어를 붙이도록 학습됐다
+   query_prefix: "query: "
+   passage_prefix: "passage: "
+-  max_seq_length: 512
++  max_seq_length: 64
+   batch_size: 32
+ chunking:
+   chunk_chars: 400

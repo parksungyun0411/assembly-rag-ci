@@ -1,0 +1,18 @@
+{
+  "fingerprint": "de9e558bfd74e062",
+  "golden_sha256": "f9d38b2faada3c95557e79c8ae04564111d4cdc0a86de60122e4470d0f5b2b46",
+  "corpus_sha256": "2c483f59347848b2f0e3dd8be1cc15539746cdc0f3063f23a26a5981f9d6b452",
+  "n_queries": 45,
+  "n_docs": 737,
+  "hit@1": 1.0,
+  "recall@1": 0.9666666666666667,
+  "ndcg@1": 0.9777777777777777,
+  "hit@5": 1.0,
+  "recall@5": 1.0,
+  "ndcg@5": 0.9937652755489866,
+  "hit@10": 1.0,
+  "recall@10": 1.0,
+  "ndcg@10": 0.9937652755489866,
+  "mrr": 1.0,
+  "map": 1.0
+}

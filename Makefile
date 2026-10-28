@@ -21,9 +21,10 @@ lint:
 actionlint:  ## 워크플로 검사 (actionlint-py·shellcheck-py 로 바이너리를 받아 실행)
 	uvx --from actionlint-py actionlint -shellcheck "$$(uvx --from shellcheck-py which shellcheck | tail -1)"
 
-collect-sample:  ## 개발용 표본: 의안번호 두 구간을 일정 간격으로 조회(키 없이 동작, 약 1,500회 호출)
+collect-sample:  ## 개발용 표본: 의안번호 두 구간을 일정 간격으로 조회 + 최근 철회 5건(키 없이 동작, 약 1,550회 호출)
 	$(RUN) arc collect-sample --start 2200001 --stop 2220151 --step 50
 	$(RUN) arc collect-sample --start 2220156 --stop 2222156 --step 5
+	$(RUN) arc collect-filtered --filter PROC_RESULT=철회
 
 collect:  ## 22대 발의법률안 전체 목록 + 새 의안 요약문 (인증키 필요)
 	$(RUN) arc collect

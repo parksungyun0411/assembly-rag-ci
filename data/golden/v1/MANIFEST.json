@@ -1,0 +1,11 @@
+{
+  "version": "v1",
+  "created": "2026-10-28",
+  "frozen": true,
+  "n_queries": 45,
+  "n_qrels": 48,
+  "corpus": "data/gate/v1/bills.jsonl",
+  "corpus_sha256": "2c483f59347848b2f0e3dd8be1cc15539746cdc0f3063f23a26a5981f9d6b452",
+  "sha256": "f9d38b2faada3c95557e79c8ae04564111d4cdc0a86de60122e4470d0f5b2b46",
+  "sha256_of": "queries.jsonl + qrels.jsonl (assembly_rag.gate.golden_sha)"
+}

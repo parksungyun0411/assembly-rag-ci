@@ -1,0 +1,18 @@
+제목: e5 질의·문서 접두어 제거
+분류: 임베딩 입력
+
+diff --git a/configs/pipeline.yaml b/configs/pipeline.yaml
+index d45ef67..dacd1b8 100644
+--- a/configs/pipeline.yaml
++++ b/configs/pipeline.yaml
+@@ -5,8 +5,8 @@ embedding:
+   model: intfloat/multilingual-e5-small
+   revision: 614241f622f53c4eeff9890bdc4f31cfecc418b3
+   # e5 계열은 질의·문서 앞에 접두어를 붙이도록 학습됐다
+-  query_prefix: "query: "
+-  passage_prefix: "passage: "
++  query_prefix: ""
++  passage_prefix: ""
+   max_seq_length: 512
+   batch_size: 32
+ chunking:

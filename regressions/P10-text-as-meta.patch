@@ -1,0 +1,18 @@
+제목: 본문이 바뀐 의안을 메타 변경으로만 처리(다시 임베딩하지 않음)
+분류: 증분 색인(코드)
+
+diff --git a/src/assembly_rag/incremental.py b/src/assembly_rag/incremental.py
+index 608044f..b53734d 100644
+--- a/src/assembly_rag/incremental.py
++++ b/src/assembly_rag/incremental.py
+@@ -62,9 +62,7 @@ def plan_update(index: VectorIndex, corpus: dict[str, Doc]) -> Plan:
+         entry = index.docs.get(docid)
+         if entry is None:
+             plan.new.append(docid)
+-        elif entry.text_hash != doc.text_hash:
+-            plan.changed_text.append(docid)
+-        elif entry.meta_hash != doc.meta_hash:
++        elif entry.text_hash != doc.text_hash or entry.meta_hash != doc.meta_hash:
+             plan.changed_meta.append(docid)
+         else:
+             plan.unchanged += 1

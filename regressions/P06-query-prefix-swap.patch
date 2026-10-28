@@ -1,0 +1,16 @@
+제목: 질의 접두어를 문서용 "passage: "로 잘못 지정
+분류: 임베딩 입력
+
+diff --git a/configs/pipeline.yaml b/configs/pipeline.yaml
+index d45ef67..f7fd4d6 100644
+--- a/configs/pipeline.yaml
++++ b/configs/pipeline.yaml
+@@ -5,7 +5,7 @@ embedding:
+   model: intfloat/multilingual-e5-small
+   revision: 614241f622f53c4eeff9890bdc4f31cfecc418b3
+   # e5 계열은 질의·문서 앞에 접두어를 붙이도록 학습됐다
+-  query_prefix: "query: "
++  query_prefix: "passage: "
+   passage_prefix: "passage: "
+   max_seq_length: 512
+   batch_size: 32

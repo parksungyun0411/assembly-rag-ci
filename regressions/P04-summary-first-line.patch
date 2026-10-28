@@ -1,0 +1,16 @@
+제목: 요약문 정리 함수가 첫 줄만 남김
+분류: 문서 전처리(코드)
+
+diff --git a/src/assembly_rag/docs.py b/src/assembly_rag/docs.py
+index f03de1b..7041382 100644
+--- a/src/assembly_rag/docs.py
++++ b/src/assembly_rag/docs.py
+@@ -34,7 +34,7 @@ def clean_summary(summary: str | None) -> str:
+         return ""
+     s = SUMMARY_HEADER.sub("", summary.replace("\r\n", "\n"))
+     lines = [re.sub(r"[ \t　]+", " ", ln).strip() for ln in s.split("\n")]
+-    return "\n".join(ln for ln in lines if ln)
++    return next((ln for ln in lines if ln), "")
+ 
+ 
+ @dataclass(frozen=True)

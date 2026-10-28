@@ -1,0 +1,13 @@
+제목: 검색 깊이 10 → 5 (설정 지문에 들어가지 않는 값)
+분류: 검색 설정
+
+diff --git a/configs/pipeline.yaml b/configs/pipeline.yaml
+index d45ef67..aed5723 100644
+--- a/configs/pipeline.yaml
++++ b/configs/pipeline.yaml
+@@ -16,4 +16,4 @@ document:
+   title_in_chunks: true
+   status_line: true
+ retrieval:
+-  depth: 10
++  depth: 5

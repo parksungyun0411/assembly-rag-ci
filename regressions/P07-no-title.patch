@@ -1,0 +1,16 @@
+제목: 청크에서 의안명을 뺌
+분류: 문서 전처리(코드)
+
+diff --git a/src/assembly_rag/docs.py b/src/assembly_rag/docs.py
+index f03de1b..07e1191 100644
+--- a/src/assembly_rag/docs.py
++++ b/src/assembly_rag/docs.py
+@@ -146,8 +146,6 @@ def chunk_doc(doc: Doc, chunking: ChunkingConfig, document: DocumentConfig) -> l
+     out = []
+     for i, piece in enumerate(split_body(doc.body, chunking)):
+         parts = []
+-        if document.title_in_chunks or i == 0:
+-            parts.append(doc.title)
+         if document.status_line and i == 0:
+             parts.append(doc.header)
+         parts.append(piece)

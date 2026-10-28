@@ -1,0 +1,18 @@
+제목: 청크 크기 400자 → 80자, 겹침 80 → 20
+분류: 청크 설정
+
+diff --git a/configs/pipeline.yaml b/configs/pipeline.yaml
+index d45ef67..4ccc0e2 100644
+--- a/configs/pipeline.yaml
++++ b/configs/pipeline.yaml
+@@ -10,8 +10,8 @@ embedding:
+   max_seq_length: 512
+   batch_size: 32
+ chunking:
+-  chunk_chars: 400
+-  overlap_chars: 80
++  chunk_chars: 80
++  overlap_chars: 20
+ document:
+   title_in_chunks: true
+   status_line: true

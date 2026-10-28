@@ -1,0 +1,59 @@
+{
+  "date": "2026-10-28",
+  "n_bills": 737,
+  "n_without_summary": 7,
+  "runs": [
+    {
+      "date": "2026-10-28",
+      "mode": "sample",
+      "keyless": true,
+      "bill_nos": {
+        "first": "2220156",
+        "last": "2222156",
+        "n": 401
+      },
+      "not_member_bill": 45,
+      "failed": [],
+      "api_calls": 757,
+      "seconds": 759.6,
+      "collected_at": "2026-10-28T03:35:13+00:00",
+      "n_bills": 356,
+      "n_without_summary": 4
+    },
+    {
+      "date": "2026-10-28",
+      "mode": "sample",
+      "keyless": true,
+      "bill_nos": {
+        "first": "2200001",
+        "last": "2220151",
+        "step": 50,
+        "n": 404
+      },
+      "not_member_bill": 28,
+      "failed": [],
+      "api_calls": 780,
+      "seconds": 784.0,
+      "collected_at": "2026-10-28T03:48:46+00:00"
+    },
+    {
+      "date": "2026-10-28",
+      "mode": "filtered",
+      "keyless": true,
+      "filters": {
+        "PROC_RESULT": "철회"
+      },
+      "matched_total": 173,
+      "added_bill_nos": [
+        "2222012",
+        "2221955",
+        "2221217",
+        "2221150",
+        "2221008"
+      ],
+      "api_calls": 6,
+      "seconds": 5.2,
+      "collected_at": "2026-10-28T03:52:13+00:00"
+    }
+  ]
+}

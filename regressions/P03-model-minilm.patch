@@ -1,0 +1,25 @@
+제목: 임베딩 모델을 영어 전용 all-MiniLM-L6-v2(Apache-2.0)로 교체
+분류: 임베딩 모델
+
+diff --git a/configs/pipeline.yaml b/configs/pipeline.yaml
+index d45ef67..f4b6792 100644
+--- a/configs/pipeline.yaml
++++ b/configs/pipeline.yaml
+@@ -2,12 +2,12 @@
+ # 지문이 다른 색인에는 증분 갱신을 하지 않는다.
+ embedding:
+   # MIT 라이선스, 118M 파라미터, 384차원. CPU에서 돈다. 리비전은 모델 카드 커밋으로 고정.
+-  model: intfloat/multilingual-e5-small
+-  revision: 614241f622f53c4eeff9890bdc4f31cfecc418b3
++  model: sentence-transformers/all-MiniLM-L6-v2
++  revision: 1110a243fdf4706b3f48f1d95db1a4f5529b4d41
+   # e5 계열은 질의·문서 앞에 접두어를 붙이도록 학습됐다
+-  query_prefix: "query: "
+-  passage_prefix: "passage: "
+-  max_seq_length: 512
++  query_prefix: ""
++  passage_prefix: ""
++  max_seq_length: 256
+   batch_size: 32
+ chunking:
+   chunk_chars: 400

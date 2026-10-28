@@ -1,0 +1,18 @@
+제목: 증분 갱신에서 삭제(철회) 반영 블록 누락
+분류: 증분 색인(코드)
+
+diff --git a/src/assembly_rag/incremental.py b/src/assembly_rag/incremental.py
+index 608044f..c1efced 100644
+--- a/src/assembly_rag/incremental.py
++++ b/src/assembly_rag/incremental.py
+@@ -129,10 +129,6 @@ def apply_update(
+         for d in plan.changed_meta:
+             if _in_window(d, day, window, pdt):
+                 index.update_meta(d, corpus[d].meta, corpus[d].meta_hash)
+-    if paths.deleted:
+-        for d in plan.deleted:
+-            if _in_window(d, day, window, pdt):
+-                index.remove_doc(d)
+     index.state.update(
+         {"fingerprint": fp, "as_of": day.isoformat() if day else index.state.get("as_of")}
+     )
