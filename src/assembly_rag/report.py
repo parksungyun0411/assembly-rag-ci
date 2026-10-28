@@ -193,8 +193,16 @@ def render_gate(results: Path, reports: Path) -> Path | None:
             deltas = ", ".join(f"{m} {v:+.3f}" for m, v in d.items()) if d else "-"
             verdict = "검출" if r["detected"] else ("놓침" if r["detected"] is False else "오류")
             why = "; ".join(r["reasons"] or []) if r["detected"] else "-"
-            body.append([r["name"], r["title"], r["kind"], verdict, deltas, why])
-        out += [_table(["패치", "내용", "분류", "판정", "기준선 대비 차이", "실패 이유"], body), ""]
+            changed = "-" if r.get("changed_rankings") is None else str(r["changed_rankings"])
+            body.append([r["name"], r["title"], r["kind"], verdict, deltas, changed, why])
+        out += [
+            "순위 변경 = 상위 10건 목록이 기준선과 하나라도 다른 질의 수. 판정에는 쓰지 않는다.",
+            "",
+            _table(
+                ["패치", "내용", "분류", "판정", "기준선 대비 차이", "순위 변경", "실패 이유"], body
+            ),
+            "",
+        ]
     reruns = _load(results / "reruns" / "rows.jsonl")
     if reruns:
         valid = [r for r in reruns if r["failed"] is not None]

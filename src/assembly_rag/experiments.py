@@ -90,6 +90,7 @@ def run_planted(regressions: Path, out_dir: Path, only: str = "") -> list[dict[s
             "detected": (not res.get("pass", True)) if "error" not in res else None,
             "reasons": res.get("reasons"),
             "metrics": {k: v["delta"] for k, v in (res.get("metrics") or {}).items()},
+            "changed_rankings": res.get("queries_with_changed_ranking"),
             "consistency_ok": (res.get("consistency") or {}).get("ok"),
             "wall_seconds": res.get("wall_seconds"),
             "error": res.get("error"),
