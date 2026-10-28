@@ -1,0 +1,84 @@
+# 주간 점검: 요약문까지 전부 다시 받은 스냅샷으로 증분 갱신한 뒤, 캐시 없이 처음부터 만든
+# 전체 재구축 색인과 비교한다. 결과를 reports/live/weekly.jsonl 에 덧붙여 커밋한다.
+name: weekly
+
+on:
+  schedule:
+    - cron: "0 22 * * 6" # 매주 일요일 07:00 KST
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: live-index
+  cancel-in-progress: false
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      ASSEMBLY_API_KEY: ${{ secrets.ASSEMBLY_API_KEY }}
+      ASSEMBLY_CALLS_PER_SECOND: "5"
+      ASSEMBLY_DAILY_CALL_BUDGET: "60000"
+    steps:
+      - name: 인증키 확인
+        id: key
+        run: |
+          if [ -z "$ASSEMBLY_API_KEY" ]; then
+            echo "ASSEMBLY_API_KEY secret이 없어 건너뜁니다" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.key.outputs.ok == 'true'
+      - uses: astral-sh/setup-uv@v6
+        if: steps.key.outputs.ok == 'true'
+        with:
+          python-version: "3.12"
+          enable-cache: true
+      - name: 운영 상태 복원(요약문·색인)
+        if: steps.key.outputs.ok == 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            data/raw
+            data/index/live
+          key: live-${{ github.run_id }}
+          restore-keys: live-
+      - name: 모델·임베딩 캐시
+        if: steps.key.outputs.ok == 'true'
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/huggingface
+            .cache/emb
+          key: live-models-${{ hashFiles('configs/pipeline.yaml') }}-${{ github.run_id }}
+          restore-keys: live-models-${{ hashFiles('configs/pipeline.yaml') }}-
+      - if: steps.key.outputs.ok == 'true'
+        run: uv sync --frozen
+      - name: 수집(요약문 전부 다시 받기)
+        if: steps.key.outputs.ok == 'true'
+        run: uv run arc collect --refetch-summaries
+      - name: 증분 갱신 + 전체 재구축 비교
+        if: steps.key.outputs.ok == 'true'
+        run: uv run arc weekly
+      - name: 운영 상태 저장
+        if: steps.key.outputs.ok == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            data/raw
+            data/index/live
+          key: live-${{ github.run_id }}
+      - name: 집계 커밋
+        if: steps.key.outputs.ok == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add reports/live/weekly.jsonl
+          git commit -m "live: 주간 재구축 비교 $(date -u +%F) [skip ci]" || exit 0
+          git pull --rebase
+          git push

@@ -1,0 +1,70 @@
+# 검출률 측정: regressions/*.patch 를 하나씩 적용한 상태로 게이트를 돌린다.
+# 같은 패치를 브랜치로 만들어 PR을 열면 gate.yml이 같은 판정을 낸다. 수동 실행 전용.
+name: planted
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    outputs:
+      patches: ${{ steps.ls.outputs.patches }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: ls
+        run: echo "patches=$(ls regressions/*.patch | xargs -n1 basename | jq -R . | jq -cs .)" >> "$GITHUB_OUTPUT"
+
+  planted:
+    needs: list
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        patch: ${{ fromJson(needs.list.outputs.patches) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+          enable-cache: true
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-${{ hashFiles('configs/pipeline.yaml') }}
+          restore-keys: hf-
+      - name: 패치 적용
+        run: git apply "regressions/${{ matrix.patch }}"
+      - run: uv sync --frozen
+      - name: 게이트
+        run: uv run arc gate --no-fail --out "results/runs/${{ matrix.patch }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: planted-${{ matrix.patch }}
+          path: results/runs/${{ matrix.patch }}/
+
+  summarize:
+    needs: planted
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+          enable-cache: true
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: planted-*
+          path: runs
+      - run: uv sync --frozen
+      - run: uv run arc summarize-runs --dir runs --flag detected --out planted_summary.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: planted-summary
+          path: planted_summary.json

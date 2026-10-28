@@ -1,0 +1,85 @@
+# 매일 증분 갱신: 22대 발의법률안 목록(1,000건씩)과 새 의안의 요약문을 받고, 색인을 증분 갱신한다.
+# 갱신 전후 차이를 reports/live/updates.jsonl 에 덧붙여 커밋한다(집계 수치만, 원문 없음).
+# 색인·요약문은 Actions 캐시로 다음 실행에 넘긴다. 첫 실행은 전체 요약문(약 2만 건)을 받는다.
+name: incremental
+
+on:
+  schedule:
+    - cron: "30 21 * * *" # 매일 06:30 KST
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: live-index
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env:
+      ASSEMBLY_API_KEY: ${{ secrets.ASSEMBLY_API_KEY }}
+      ASSEMBLY_CALLS_PER_SECOND: "5"
+      ASSEMBLY_DAILY_CALL_BUDGET: "60000"
+    steps:
+      - name: 인증키 확인
+        id: key
+        run: |
+          if [ -z "$ASSEMBLY_API_KEY" ]; then
+            echo "ASSEMBLY_API_KEY secret이 없어 건너뜁니다" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.key.outputs.ok == 'true'
+      - uses: astral-sh/setup-uv@v6
+        if: steps.key.outputs.ok == 'true'
+        with:
+          python-version: "3.12"
+          enable-cache: true
+      - name: 운영 상태 복원(요약문·색인)
+        if: steps.key.outputs.ok == 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            data/raw
+            data/index/live
+          key: live-${{ github.run_id }}
+          restore-keys: live-
+      - name: 모델·임베딩 캐시
+        if: steps.key.outputs.ok == 'true'
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/huggingface
+            .cache/emb
+          key: live-models-${{ hashFiles('configs/pipeline.yaml') }}-${{ github.run_id }}
+          restore-keys: live-models-${{ hashFiles('configs/pipeline.yaml') }}-
+      - if: steps.key.outputs.ok == 'true'
+        run: uv sync --frozen
+      - name: 수집
+        if: steps.key.outputs.ok == 'true'
+        run: uv run arc collect
+      - name: 증분 갱신
+        if: steps.key.outputs.ok == 'true'
+        run: uv run arc update | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: 운영 상태 저장
+        if: steps.key.outputs.ok == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            data/raw
+            data/index/live
+          key: live-${{ github.run_id }}
+      - name: 집계 커밋
+        if: steps.key.outputs.ok == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add reports/live/updates.jsonl
+          git commit -m "live: 증분 갱신 $(date -u +%F) [skip ci]" || exit 0
+          git pull --rebase
+          git push

@@ -1,0 +1,67 @@
+# PR 평가 게이트: 고정 코퍼스·골든셋으로 기준선 대비 검색 품질과 증분 정합성을 본다.
+# 실패하면 작업이 실패하고, 판정 요약은 작업 요약(Job summary)과 산출물에 남는다.
+name: gate
+
+on:
+  pull_request:
+    paths:
+      - "src/**"
+      - "configs/**"
+      - "data/gate/**"
+      - "data/golden/**"
+      - "results/baseline/**"
+      - "pyproject.toml"
+      - "uv.lock"
+  workflow_dispatch:
+    inputs:
+      use_cache:
+        description: "uv·모델·임베딩 캐시 사용 (리드타임 비교용으로 끌 수 있음)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+env:
+  USE_CACHE: ${{ github.event_name != 'workflow_dispatch' || inputs.use_cache }}
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+          enable-cache: ${{ env.USE_CACHE == 'true' }}
+      - name: 모델 캐시
+        if: env.USE_CACHE == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-${{ hashFiles('configs/pipeline.yaml') }}
+          restore-keys: hf-
+      - name: 임베딩 캐시
+        if: env.USE_CACHE == 'true'
+        uses: actions/cache@v4
+        with:
+          path: .cache/emb
+          key: emb-${{ hashFiles('configs/pipeline.yaml', 'data/gate/**', 'src/assembly_rag/docs.py') }}
+          restore-keys: emb-
+      - run: uv sync --frozen
+      - name: 게이트
+        run: |
+          set -o pipefail
+          uv run arc gate --out results/runs/gate --summary gate_summary.md \
+            $([ "$USE_CACHE" = "true" ] || echo --no-cache)
+      - name: 작업 요약
+        if: always()
+        run: |
+          if [ -f gate_summary.md ]; then cat gate_summary.md >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gate-result
+          path: results/runs/gate/
+          if-no-files-found: ignore
