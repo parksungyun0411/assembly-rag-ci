@@ -111,24 +111,49 @@ def consistency_check(
     checkpoints: list[str],
     queries: list[str],
 ) -> dict[str, Any]:
+    """되짚은 날짜마다 증분 갱신을 적용한 색인 대 마지막 날짜 전체 재구축.
+
+    날짜 사이에 신규·본문 변경·삭제가 각각 한 번 이상 일어나야 세 경로를 모두 시험한 것이다.
+    하나라도 없으면 코퍼스가 그 경로를 시험하지 못하므로 실패로 본다. 이벤트 수는 갱신 코드가 아니라
+    정답 코퍼스끼리 비교해 센다(갱신 코드가 잘못 세는 경우와 섞이지 않게).
+    """
+    from assembly_rag.replay import day_events
+
     days = [date.fromisoformat(d) for d in checkpoints]
     idx = VectorIndex()
     steps = []
+    coverage = {"new": 0, "changed_text": 0, "changed_meta": 0, "deleted": 0}
+    prev = None
     for d in days:
-        st = apply_update(idx, render_corpus(bills, d), encoder, cfg, day=d)
+        truth_d = render_corpus(bills, d)
+        st = apply_update(idx, truth_d, encoder, cfg, day=d)
         steps.append({"day": d.isoformat(), **st["plan"]})
-    truth = render_corpus(bills, days[-1])
+        if prev is not None:
+            for k, v in day_events(prev, truth_d).items():
+                coverage[k] += v
+        prev = truth_d
+    truth = prev
     full = build_full(truth, encoder, cfg, days[-1])
     qv = encoder.queries(queries)
     cd = content_diff(idx, truth)
     rd = retrieval_diff(idx, full, qv, cfg.retrieval.depth)
     rdp = retrieval_diff(idx, full, qv, cfg.retrieval.depth, pending_only=True)
+    untested = [k for k in ("new", "changed_text", "deleted") if coverage[k] == 0]
     ok = (
-        cd["stale_text"] + cd["stale_meta"] + cd["zombie"] + cd["missing"] == 0
+        not untested
+        and cd["stale_text"] + cd["stale_meta"] + cd["zombie"] + cd["missing"] == 0
         and rd["order_mismatch"] == 0
         and rdp["order_mismatch"] == 0
     )
-    return {"ok": ok, "steps": steps, "content": cd, "retrieval": rd, "retrieval_pending": rdp}
+    return {
+        "ok": ok,
+        "steps": steps,
+        "coverage": coverage,
+        "untested_paths": untested,
+        "content": cd,
+        "retrieval": rd,
+        "retrieval_pending": rdp,
+    }
 
 
 def _mean(rows: list[dict[str, Any]], key: str) -> float:
@@ -234,7 +259,12 @@ def run_gate(
         )
         timings["consistency"] = time.perf_counter() - t
         decision["consistency"] = cons
-        if not cons["ok"]:
+        if cons["untested_paths"]:
+            decision["reasons"].append(
+                "증분 정합성: 되짚은 날짜 사이에 이벤트가 없어 시험하지 못한 경로 "
+                + ", ".join(cons["untested_paths"])
+            )
+        elif not cons["ok"]:
             c = cons["content"]
             decision["reasons"].append(
                 "증분 정합성: 낡은 문서 {} · 메타 {} · 좀비 {} · 누락 {}, 검색 순서 불일치 {}/{}".format(

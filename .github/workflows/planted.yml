@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - id: ls
-        run: echo "patches=$(ls regressions/*.patch | xargs -n1 basename | jq -R . | jq -cs .)" >> "$GITHUB_OUTPUT"
+        run: echo "patches=$(find regressions -name '*.patch' -printf '%f\n' | sort | jq -R . | jq -cs .)" >> "$GITHUB_OUTPUT"
 
   planted:
     needs: list

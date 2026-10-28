@@ -278,3 +278,41 @@ def sample_bill_nos(start: int, stop: int, step: int) -> list[str]:
 def load_snapshot(path: Path) -> list[dict[str, Any]]:
     p = path / "bills.jsonl" if path.is_dir() else path
     return read_jsonl(p)
+
+
+def collect_filtered(
+    client: AssemblyClient,
+    filters: dict[str, str],
+    raw_dir: Path,
+    snapshot_root: Path,
+    day: date | None = None,
+    age: int = 22,
+    log: Callable[[str], None] = print,
+) -> Path:
+    """조건으로 좁힌 발의법률안 조회 결과를 같은 날짜 스냅샷에 더한다.
+
+    키 없는 샘플 모드에서는 조건에 맞는 최근 5건만 온다. 표본에 철회 의안이 모자랄 때
+    ``{"PROC_RESULT": "철회"}`` 로 삭제 경로를 시험할 의안을 보탠다.
+    """
+    from assembly_rag.api import MEMBER_BILLS
+
+    day = day or date.today()
+    store = SummaryStore(raw_dir / "summaries.jsonl")
+    t0 = time.monotonic()
+    total, rows = client.get(MEMBER_BILLS, {"AGE": age, "pIndex": 1, "pSize": 5, **filters})
+    for r in rows:
+        _fetch_summary(client, store, r, refetch=False)
+    meta = {
+        "date": day.isoformat(),
+        "mode": "filtered",
+        "keyless": client.keyless,
+        "filters": filters,
+        "matched_total": total,
+        "added_bill_nos": [str(r["BILL_NO"]) for r in rows],
+        "api_calls": client.calls,
+        "seconds": round(time.monotonic() - t0, 1),
+        "collected_at": now_iso(),
+    }
+    out = write_snapshot(snapshot_root / day.isoformat(), rows, store, meta, merge=True)
+    log(f"[collect] 조건 {filters}: 전체 {total}건 중 {len(rows)}건 추가, 호출 {client.calls}회")
+    return out

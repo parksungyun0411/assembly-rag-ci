@@ -70,6 +70,14 @@ def cmd_collect_sample(s: Settings, args: argparse.Namespace) -> None:
     )
 
 
+def cmd_collect_filtered(s: Settings, args: argparse.Namespace) -> None:
+    from assembly_rag.api import AssemblyClient
+    from assembly_rag.collect import collect_filtered
+
+    filters = dict(kv.split("=", 1) for kv in args.filter)
+    collect_filtered(AssemblyClient(s), filters, s.raw_dir, s.snapshot_dir, day=_day(args.date))
+
+
 def cmd_collect(s: Settings, args: argparse.Namespace) -> None:
     from assembly_rag.api import AssemblyClient
     from assembly_rag.collect import collect_all
@@ -280,6 +288,11 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--date", default="")
     c.add_argument("--refetch-summaries", action="store_true")
     c.set_defaults(func=cmd_collect_sample)
+
+    c = sub.add_parser("collect-filtered", help="조건으로 좁힌 발의법률안을 스냅샷에 추가")
+    c.add_argument("--filter", action="append", required=True, help="예: PROC_RESULT=철회")
+    c.add_argument("--date", default="")
+    c.set_defaults(func=cmd_collect_filtered)
 
     c = sub.add_parser("collect", help="22대 발의법률안 전체 수집(인증키 필요)")
     c.add_argument("--date", default="")

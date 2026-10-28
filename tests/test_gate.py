@@ -72,6 +72,14 @@ def test_consistency_check_passes_for_correct_paths(cfg):
     enc = Encoder(HashEmbedder(), cfg.embedding)
     out = consistency_check(cfg, bills, enc, ["2026-08-01", "2026-08-05", "2026-08-20"], ["간병"])
     assert out["ok"], out
+    assert out["coverage"]["new"] == 1 and out["coverage"]["deleted"] == 1
+
+
+def test_consistency_check_fails_when_a_path_is_untested(cfg):
+    bills = [bill("1", summary="간병비 지원.", committee_dt="2026-08-03")]
+    enc = Encoder(HashEmbedder(), cfg.embedding)
+    out = consistency_check(cfg, bills, enc, ["2026-08-01", "2026-08-05"], ["간병"])
+    assert not out["ok"] and set(out["untested_paths"]) == {"new", "deleted"}
 
 
 def test_golden_sha_changes_with_content(tmp_path):

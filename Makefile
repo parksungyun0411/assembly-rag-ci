@@ -18,8 +18,8 @@ lint:
 	uv run ruff check .
 	uv run ruff format --check .
 
-actionlint:  ## 워크플로 검사 (actionlint-py 로 바이너리를 받아 실행)
-	uvx --from actionlint-py actionlint
+actionlint:  ## 워크플로 검사 (actionlint-py·shellcheck-py 로 바이너리를 받아 실행)
+	uvx --from actionlint-py actionlint -shellcheck "$$(uvx --from shellcheck-py which shellcheck | tail -1)"
 
 collect-sample:  ## 개발용 표본: 의안번호 두 구간을 일정 간격으로 조회(키 없이 동작, 약 1,500회 호출)
 	$(RUN) arc collect-sample --start 2200001 --stop 2220151 --step 50
