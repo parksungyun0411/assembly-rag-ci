@@ -1,0 +1,289 @@
+"""results/ → reports/*.md. 표의 숫자는 모두 results/ 원자료에서 다시 계산한다."""
+
+from __future__ import annotations
+
+import json
+import statistics
+from collections import Counter
+from pathlib import Path
+from typing import Any
+
+from rag_eval.stats import wilson_interval
+from rag_eval.types import read_jsonl
+
+STRATEGY_NAMES = {
+    "full": "full (신규·변경·삭제)",
+    "no_delete": "no_delete (삭제 끔)",
+    "no_change": "no_change (변경 끔)",
+    "new_only": "new_only (신규만)",
+    "window7": "window7 (최근 7일 발의분만 재수집)",
+}
+
+
+def _table(header: list[str], rows: list[list[str]]) -> str:
+    align = ["---" if i == 0 else "---:" for i in range(len(header))]
+    lines = ["| " + " | ".join(header) + " |", "| " + " | ".join(align) + " |"]
+    lines += ["| " + " | ".join(r) + " |" for r in rows]
+    return "\n".join(lines)
+
+
+def _pct(x: float | None, digits: int = 1) -> str:
+    return "-" if x is None else f"{100 * x:.{digits}f}%"
+
+
+def _wilson_txt(k: int, n: int) -> str:
+    lo, hi = wilson_interval(k, n)
+    return f"{k}/{n} = {k / n:.2f} [95% {lo:.2f}, {hi:.2f}]"
+
+
+def _load(path: Path) -> list[dict[str, Any]]:
+    return list(read_jsonl(path)) if path.exists() else []
+
+
+# ------------------------------------------------------------------ 증분
+
+
+def render_incremental(results: Path, reports: Path) -> Path | None:
+    rows = _load(results / "replay" / "rows.jsonl")
+    if not rows:
+        return None
+    meta = json.loads((results / "replay" / "meta.json").read_text())
+    days = sorted({r["day"] for r in rows})
+    by = {(r["day"], r["strategy"]): r for r in rows}
+    strategies = [s for s in STRATEGY_NAMES if any(r["strategy"] == s for r in rows)]
+    picks = [d for d in (days[6], days[29], days[59], days[-1]) if d in days]
+    picks = sorted(set(picks))
+    last = by[(days[-1], strategies[0])]["events_cum"]
+    out = [
+        "# 증분 색인 정합성: 되짚은 날짜별 스냅샷 재생",
+        "",
+        f"`make replay` 결과(`results/replay/`). 코퍼스는 `{meta['snapshot']}`의 의안 {meta['n_bills']}건이고,",
+        f"{meta['start']}부터 {meta['end']}까지 {len(days)}일을 하루씩 재생했다. 날짜별 코퍼스는 수집일 스냅샷의",
+        "단계별 날짜(발의·회부·상정·처리·철회)로 되짚은 것이다. 질의는 골든셋 v1의 "
+        f"{meta['n_queries']}개, 검색 깊이는 상위 10건이다.",
+        "",
+        "재생 기간에 일어난 문서 변화(정답 코퍼스 기준, 하루 단위 합계)",
+        "",
+        _table(
+            ["신규", "본문 변경(처리상태 포함)", "메타데이터만 변경", "삭제(철회)"],
+            [
+                [
+                    str(last["new"]),
+                    str(last["changed_text"]),
+                    str(last["changed_meta"]),
+                    str(last["deleted"]),
+                ]
+            ],
+        ),
+        "",
+        "## 낡은 문서 비율",
+        "",
+        "낡은 문서 비율 = (해시가 다른 문서 + 좀비) / 색인 문서 수. 누락은 따로 센다.",
+        "",
+    ]
+    hdr = ["전략"] + [f"{d} ({days.index(d) + 1}일째)" for d in picks]
+    body = []
+    for s in strategies:
+        cells = [STRATEGY_NAMES[s]]
+        for d in picks:
+            r = by[(d, s)]
+            cells.append(f"{_pct(r['stale_rate'])} (좀비 {r['zombie']}, 누락 {r['missing']})")
+        body.append(cells)
+    out += [
+        _table(hdr, body),
+        "",
+        "## 검색 결과 불일치율 (증분 색인 대 전체 재구축, 상위 10건 집합)",
+        "",
+    ]
+    body = []
+    for s in strategies:
+        cells = [STRATEGY_NAMES[s]]
+        for d in picks:
+            r = by[(d, s)]
+            cells.append(
+                f"{_pct(r['set_mismatch_rate'])} / 계류 필터 {_pct(r['pending_set_mismatch_rate'])}"
+            )
+        body.append(cells)
+    out += [_table(hdr, body), ""]
+    peak = {}
+    for s in strategies:
+        rs = [by[(d, s)] for d in days]
+        peak[s] = (
+            max(r["stale_rate"] for r in rs),
+            max(r["set_mismatch_rate"] for r in rs),
+            max(r["pending_set_mismatch_rate"] for r in rs),
+        )
+    out += [
+        "## 기간 중 최댓값",
+        "",
+        _table(
+            ["전략", "낡은 문서 비율", "검색 불일치(필터 없음)", "검색 불일치(계류 필터)"],
+            [[STRATEGY_NAMES[s], _pct(a), _pct(b), _pct(c)] for s, (a, b, c) in peak.items()],
+        ),
+        "",
+    ]
+    nc = meta.get("numeric_check")
+    if nc:
+        v = nc["vectors"]
+        out += [
+            "## 임베딩 수치 재현성 (full 전략 대 캐시 없는 재구축)",
+            "",
+            "full 전략 색인은 날마다 그날 바뀐 청크만 묶어 임베딩했고, 비교 대상은 마지막 날 전체를 한 번에 "
+            "새로 임베딩한 색인이다(캐시 없음).",
+            "",
+            _table(
+                [
+                    "비교한 청크",
+                    "벡터 차이 최댓값",
+                    "차이가 0이 아닌 청크",
+                    "상위 10건 순서 불일치",
+                    "계류 필터 순서 불일치",
+                ],
+                [
+                    [
+                        str(v["n_common"]),
+                        f"{v['max_abs']:.2e}" if v["max_abs"] is not None else "-",
+                        str(v["n_nonzero"]),
+                        f"{nc['retrieval']['order_mismatch']}/{nc['retrieval']['n_queries']}",
+                        f"{nc['retrieval_pending']['order_mismatch']}/{nc['retrieval_pending']['n_queries']}",
+                    ]
+                ],
+            ),
+            "",
+        ]
+    path = reports / "incremental.md"
+    path.write_text("\n".join(out) + "\n")
+    return path
+
+
+# ------------------------------------------------------------------ 게이트
+
+
+def render_gate(results: Path, reports: Path) -> Path | None:
+    base = results / "baseline" / "summary.json"
+    if not base.exists():
+        return None
+    b = json.loads(base.read_text())
+    per_q = _load(results / "baseline" / "per_query.jsonl")
+    n = len(per_q)
+    out = ["# 게이트 신뢰도: 검출률과 오탐률", "", "## 기준선 (고정 코퍼스 × 골든셋 v1)", ""]
+    rows = []
+    for m in ("hit@1", "hit@5", "hit@10", "mrr", "ndcg@10", "recall@10"):
+        if m not in b:
+            continue
+        if m.startswith("hit@"):
+            k = int(round(b[m] * n))
+            rows.append([m, _wilson_txt(k, n)])
+        else:
+            rows.append([m, f"{b[m]:.3f}"])
+    out += [
+        f"설정 지문 `{b['fingerprint']}`, 질의 {n}개, 문서 {b['n_docs']}건. hit@k 옆은 Wilson 95% 구간.",
+        "",
+        _table(["지표", "값"], rows),
+        "",
+    ]
+    planted = _load(results / "planted" / "rows.jsonl")
+    if planted:
+        valid = [r for r in planted if r["detected"] is not None]
+        k = sum(1 for r in valid if r["detected"])
+        out += ["## 심어 둔 회귀 (검출률)", "", f"검출 {_wilson_txt(k, len(valid))}", ""]
+        body = []
+        for r in planted:
+            d = r["metrics"]
+            deltas = ", ".join(f"{m} {v:+.3f}" for m, v in d.items()) if d else "-"
+            verdict = "검출" if r["detected"] else ("놓침" if r["detected"] is False else "오류")
+            why = "; ".join(r["reasons"] or []) if r["detected"] else "-"
+            body.append([r["name"], r["title"], r["kind"], verdict, deltas, why])
+        out += [_table(["패치", "내용", "분류", "판정", "기준선 대비 차이", "실패 이유"], body), ""]
+    reruns = _load(results / "reruns" / "rows.jsonl")
+    if reruns:
+        valid = [r for r in reruns if r["failed"] is not None]
+        k = sum(1 for r in valid if r["failed"])
+        changed = Counter(r.get("changed_rankings") for r in valid)
+        walls = [r["wall_seconds"] for r in valid if r.get("wall_seconds")]
+        out += [
+            "## 같은 커밋 반복 실행 (오탐률)",
+            "",
+            f"실패 {_wilson_txt(k, len(valid))}. 매번 빈 임베딩 캐시로 코퍼스 전체를 다시 임베딩했다.",
+            f"기준선과 순위가 달라진 질의 수 분포: {dict(changed)}. 1회 소요 중앙값 {statistics.median(walls):.0f}초."
+            if walls
+            else "",
+            "",
+        ]
+    path = reports / "gate.md"
+    path.write_text("\n".join(out) + "\n")
+    return path
+
+
+# ------------------------------------------------------------------ 리드타임
+
+
+def render_leadtime(results: Path, reports: Path) -> Path | None:
+    rows = _load(results / "leadtime" / "rows.jsonl")
+    if not rows:
+        return None
+    names = {
+        "cold": "캐시 없음(모델 내려받기 포함)",
+        "model_cached": "모델만 캐시",
+        "warm": "모델 + 임베딩 캐시",
+    }
+    body = []
+    for cond in ("cold", "model_cached", "warm"):
+        rs = [r for r in rows if r["condition"] == cond and r.get("wall_seconds")]
+        if not rs:
+            continue
+        walls = [r["wall_seconds"] for r in rs]
+
+        def med(key: str, rs=rs) -> str:
+            v = [
+                r["timings"].get(key)
+                for r in rs
+                if r.get("timings") and r["timings"].get(key) is not None
+            ]
+            return f"{statistics.median(v):.1f}" if v else "-"
+
+        misses = [r["embedding"]["misses"] for r in rs if r.get("embedding")]
+        body.append(
+            [
+                names[cond],
+                str(len(rs)),
+                f"{statistics.median(walls):.1f}"
+                + (f" ({min(walls):.1f}~{max(walls):.1f})" if len(walls) > 1 else ""),
+                med("load_model"),
+                med("evaluate"),
+                med("consistency"),
+                str(int(statistics.median(misses))) if misses else "-",
+            ]
+        )
+    out = [
+        "# 게이트 소요 시간: 캐시 전후 (로컬)",
+        "",
+        "`make leadtime` 결과(`results/leadtime/rows.jsonl`). `arc gate` 프로세스 전체의 벽시계 시간과 단계별 시간(초).",
+        "",
+        _table(
+            [
+                "조건",
+                "횟수",
+                "전체(중앙값)",
+                "모델 적재",
+                "품질 평가",
+                "증분 정합성",
+                "임베딩한 청크 수",
+            ],
+            body,
+        ),
+        "",
+    ]
+    path = reports / "leadtime.md"
+    path.write_text("\n".join(out) + "\n")
+    return path
+
+
+def render_all(results: Path, reports: Path) -> list[Path]:
+    reports.mkdir(parents=True, exist_ok=True)
+    out = []
+    for fn in (render_incremental, render_gate, render_leadtime):
+        p = fn(results, reports)
+        if p is not None:
+            out.append(p)
+    return out
