@@ -89,3 +89,9 @@
 - 키 발급 뒤: `.env` 와 Actions secret `ASSEMBLY_API_KEY` 등록 → `incremental.yml` 수동 실행(첫 실행은 요약문 약 2만 건, 약 70분)
   → 매일 `reports/live/updates.jsonl`, 매주 `reports/live/weekly.jsonl` 누적.
 - 골든셋 v2: 요약문을 보지 않고 쓴 질문(또는 실제 질의), 정답이 여러 건인 주제 질의를 늘려 기준선 만점을 피한다.
+
+## 2026-12-29 상태 확인
+
+- 저장소는 GitHub 에 올라가 있고(비공개) `ci` 가 11-12 에 a5d309f 에서 통과했다. 위의 "GitHub 저장소가 없어" 는 10-28 시점 이야기다.
+- `gate`, `gate-reruns`, `planted` 는 실행 기록이 없고 `incremental`, `weekly` 는 꺼져 있다. README 를 여기에 맞췄다.
+- 남은 일은 위와 같다: `ASSEMBLY_API_KEY` 발급과 등록, 러너에서 게이트 반복 실행, 골든셋 v2.
