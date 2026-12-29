@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/parksungyun0411/assembly-rag-ci/actions/workflows/ci.yml/badge.svg)](https://github.com/parksungyun0411/assembly-rag-ci/actions/workflows/ci.yml) ![Python](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white) [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-22대 국회 발의법률안을 검색하는 RAG 색인을 매일 증분으로 갱신하고, 검색 파이프라인을 바꾸는 PR마다 평가 게이트를 거치게 하는 저장소입니다. 게이트가 있다는 것보다 두 가지를 재는 데 초점을 두었습니다.
+22대 국회 발의법률안을 검색하는 RAG 색인을 매일 증분으로 갱신하고, 검색 파이프라인을 바꾸는 PR은 평가 게이트를 거치도록 만든 저장소입니다. 게이트가 있다는 것보다 두 가지를 재는 데 초점을 두었습니다.
 
 1. 증분 색인이 맞는지입니다. 신규·변경·삭제(철회) 세 경로로 갱신한 색인을 전체 재구축과 비교해 낡은 문서 비율과 검색 결과 불일치율을 셉니다.
 2. 게이트를 믿을 수 있는지입니다. 일부러 망가뜨린 변경(패치) 10개를 얼마나 잡는지(검출률), 같은 커밋을 20번 돌렸을 때 몇 번 잘못 실패하는지(오탐률)를 Wilson 95% 구간과 함께 적습니다.
@@ -115,6 +115,8 @@ make collect-refetch weekly   # 요약문 다시 받기 + 전체 재구축 비�
 | 골든셋 질의 / 정답 | 45 / 48 |
 | 기준선 hit@10 | 45/45 = 1.00 [Wilson 95% 0.92, 1.00] |
 | 기준선 MRR / nDCG@10 | 1.000 / 0.994 |
+
+골든셋 질문은 LLM이 정답 의안의 요약문을 보고 썼고 정답도 같은 LLM이 판정했습니다. 사람은 아직 검토하지 않았습니다([만든 방법](data/golden/README.md)).
 
 ### 1. 증분 색인 정합성 (`reports/incremental.md`)
 
