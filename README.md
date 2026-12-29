@@ -5,7 +5,7 @@
 22대 국회 발의법률안을 검색하는 RAG 색인을 매일 증분으로 갱신하고, 검색 파이프라인을 바꾸는 PR마다 평가 게이트를 거치게 하는 저장소입니다. 게이트가 있다는 것보다 두 가지를 재는 데 초점을 두었습니다.
 
 1. 증분 색인이 맞는지입니다. 신규·변경·삭제(철회) 세 경로로 갱신한 색인을 전체 재구축과 비교해 낡은 문서 비율과 검색 결과 불일치율을 셉니다.
-2. 게이트를 믿을 수 있는지입니다. 일부러 망가뜨린 PR 10개를 얼마나 잡는지(검출률), 같은 커밋을 20번 돌렸을 때 몇 번 잘못 실패하는지(오탐률)를 Wilson 95% 구간과 함께 적습니다.
+2. 게이트를 믿을 수 있는지입니다. 일부러 망가뜨린 변경(패치) 10개를 얼마나 잡는지(검출률), 같은 커밋을 20번 돌렸을 때 몇 번 잘못 실패하는지(오탐률)를 Wilson 95% 구간과 함께 적습니다.
 
 2026-10-28에 인증키 없이 모은 표본 737건으로 측정했습니다. 신규·변경·삭제를 모두 반영하는 증분 갱신은 87일 재생 동안 전체 재구축과 문서·검색 결과가 매일 같았고, 변경 경로를 빼면 낡은 문서가 52%까지 쌓였습니다. 게이트는 심어 둔 회귀 10개 중 5개를 잡았고(Wilson 95% 0.24~0.76), 같은 커밋 20회 반복에서는 한 번도 잘못 실패하지 않았습니다(0/20, 95% 상한 0.16). 놓친 5개는 모두 검색 순위를 조금 흔드는 변경이었습니다. 기준선에서 45개 질의 모두 정답이 1위라 순위가 흔들려도 정답 위치는 거의 그대로였고, 지금 골든셋으로는 이런 변경을 가려내기 어렵다는 뜻입니다([평가](#평가)). 운영 흐름(매일·매주)은 인증키가 없어 아직 돌지 않았고, GitHub Actions에서는 `ci`만 실행됐습니다(2026-11-12 통과).
 
@@ -58,7 +58,7 @@ flowchart LR
 | 임베딩·검색 | ![sentence-transformers](https://img.shields.io/badge/sentence--transformers-5B6770) ![multilingual-e5-small](https://img.shields.io/badge/multilingual--e5--small-MIT-5B6770) ![NumPy](https://img.shields.io/badge/NumPy-013243?logo=numpy&logoColor=white) ![SQLite](https://img.shields.io/badge/SQLite-003B57?logo=sqlite&logoColor=white) |
 | 평가 | ![rag-eval-harness](https://img.shields.io/badge/rag--eval--harness-5B6770) |
 | CI | ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-2088FF?logo=githubactions&logoColor=white) ![actionlint](https://img.shields.io/badge/actionlint-5B6770) |
-| 코드 품질 | ![pytest](https://img.shields.io/badge/pytest-0A9EDC?logo=pytest&logoColor=white) ![Ruff](https://img.shields.io/badge/Ruff-D7FF64?logo=ruff&logoColor=black) ![gitleaks](https://img.shields.io/badge/gitleaks-5B6770) |
+| 코드 품질 | ![pytest](https://img.shields.io/badge/pytest-0A9EDC?logo=pytest&logoColor=white) ![Ruff](https://img.shields.io/badge/Ruff-D7FF64?logo=ruff&logoColor=black) |
 
 임베딩 모델은 `intfloat/multilingual-e5-small`(MIT, 384차원)이고 리비전 `614241f`로 고정했습니다. 이 저장소의 측정은 모두 Apple M4(10코어, 메모리 16GB)에서 CPU로 했습니다.
 
