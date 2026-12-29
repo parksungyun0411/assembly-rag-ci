@@ -94,3 +94,14 @@ def test_retries_on_server_error():
 
     assert _client(handler).summary("7")["SUMMARY"] == "s"
     assert calls["n"] == 3
+
+
+def test_truncated_listing_is_an_error():
+    def handler(req: httpx.Request) -> httpx.Response:
+        if int(req.url.params["pIndex"]) == 1:
+            return httpx.Response(200, json=_ok(MEMBER_BILLS, [{"BILL_NO": "1"}] * 2, total=5))
+        return httpx.Response(200, json={"RESULT": {"CODE": "INFO-200", "MESSAGE": "없음"}})
+
+    c = _client(handler, key="k")
+    with pytest.raises(ApiError, match="5건 중 2건"):
+        list(c.iter_member_bills(page_size=2, log=lambda _: None))

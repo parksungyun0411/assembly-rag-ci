@@ -60,7 +60,9 @@ def patch_header(path: Path) -> dict[str, str]:
     return head
 
 
-def run_planted(regressions: Path, out_dir: Path, only: str = "") -> list[dict[str, Any]]:
+def run_planted(
+    regressions: Path, out_dir: Path, only: str = "", gate: str = "configs/gate.yaml"
+) -> list[dict[str, Any]]:
     head = _git("rev-parse", "HEAD")
     if _git("status", "--porcelain", "--untracked-files=no"):
         raise SystemExit("작업 트리에 커밋하지 않은 변경이 있습니다. 패치는 HEAD에 적용됩니다")
@@ -78,7 +80,8 @@ def run_planted(regressions: Path, out_dir: Path, only: str = "") -> list[dict[s
         _git("worktree", "add", "--detach", str(tmp), head)
         try:
             _git("apply", str(p.resolve()), cwd=tmp)
-            res = _gate(tmp, RUNS / "planted" / name, {"EMB_CACHE_DIR": str(cache)})
+            env = {"EMB_CACHE_DIR": str(cache)}
+            res = _gate(tmp, RUNS / out_dir.name / name, env, ["--gate", gate])
         finally:
             _git("worktree", "remove", "--force", str(tmp))
         info = patch_header(p)
@@ -103,14 +106,16 @@ def run_planted(regressions: Path, out_dir: Path, only: str = "") -> list[dict[s
     return rows
 
 
-def run_reruns(n: int, out_dir: Path, cold_cache: bool = True) -> list[dict[str, Any]]:
+def run_reruns(
+    n: int, out_dir: Path, cold_cache: bool = True, gate: str = "configs/gate.yaml"
+) -> list[dict[str, Any]]:
     head = _git("rev-parse", "HEAD")
     out_dir = out_dir.resolve()
     rows = []
     for i in range(1, n + 1):
         with tempfile.TemporaryDirectory() as tmp:
             env = {"EMB_CACHE_DIR": tmp} if cold_cache else {}
-            res = _gate(ROOT, RUNS / "reruns" / f"run_{i:02d}", env)
+            res = _gate(ROOT, RUNS / out_dir.name / f"run_{i:02d}", env, ["--gate", gate])
         row = {
             "run": i,
             "head": head,

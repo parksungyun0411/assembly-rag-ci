@@ -160,13 +160,43 @@ def render_incremental(results: Path, reports: Path) -> Path | None:
 
 
 def render_gate(results: Path, reports: Path) -> Path | None:
-    base = results / "baseline" / "summary.json"
-    if not base.exists():
+    out = ["# 게이트 신뢰도: 검출률과 오탐률", ""]
+    for version, suffix in (("v1", ""), ("v2", "-v2")):
+        out += _gate_sections(results, version, suffix)
+    if len(out) == 2:
         return None
+    out += _either_gate(results)
+    path = reports / "gate.md"
+    path.write_text("\n".join(out) + "\n")
+    return path
+
+
+def _either_gate(results: Path) -> list[str]:
+    """gate.yml 은 두 골든셋 판정 중 하나라도 실패하면 막는다. 그 기준의 검출률·오탐률."""
+    out = []
+    for name, flag, label in (("planted", "detected", "검출"), ("reruns", "failed", "실패")):
+        key = "name" if name == "planted" else "run"
+        a = {r[key]: r[flag] for r in _load(results / name / "rows.jsonl")}
+        b = {r[key]: r[flag] for r in _load(results / f"{name}-v2" / "rows.jsonl")}
+        if not a or sorted(a) != sorted(b):
+            continue
+        k = sum(1 for x in a if a[x] or b[x])
+        out.append(f"- {label} {_wilson_txt(k, len(a))}")
+    return (
+        ["## 두 골든셋 중 하나라도 실패하면 막을 때 (gate.yml 의 판정)", "", *out, ""]
+        if out
+        else []
+    )
+
+
+def _gate_sections(results: Path, version: str, suffix: str) -> list[str]:
+    base = results / f"baseline{suffix}" / "summary.json"
+    if not base.exists():
+        return []
     b = json.loads(base.read_text())
-    per_q = _load(results / "baseline" / "per_query.jsonl")
+    per_q = _load(results / f"baseline{suffix}" / "per_query.jsonl")
     n = len(per_q)
-    out = ["# 게이트 신뢰도: 검출률과 오탐률", "", "## 기준선 (고정 코퍼스 × 골든셋 v1)", ""]
+    out = [f"## 기준선 (고정 코퍼스 × 골든셋 {version})", ""]
     rows = []
     for m in ("hit@1", "hit@5", "hit@10", "mrr", "ndcg@10", "recall@10"):
         if m not in b:
@@ -182,11 +212,16 @@ def render_gate(results: Path, reports: Path) -> Path | None:
         _table(["지표", "값"], rows),
         "",
     ]
-    planted = _load(results / "planted" / "rows.jsonl")
+    planted = _load(results / f"planted{suffix}" / "rows.jsonl")
     if planted:
         valid = [r for r in planted if r["detected"] is not None]
         k = sum(1 for r in valid if r["detected"])
-        out += ["## 심어 둔 회귀 (검출률)", "", f"검출 {_wilson_txt(k, len(valid))}", ""]
+        out += [
+            f"## 심어 둔 회귀 (검출률, 골든셋 {version})",
+            "",
+            f"검출 {_wilson_txt(k, len(valid))}",
+            "",
+        ]
         body = []
         for r in planted:
             d = r["metrics"]
@@ -203,14 +238,14 @@ def render_gate(results: Path, reports: Path) -> Path | None:
             ),
             "",
         ]
-    reruns = _load(results / "reruns" / "rows.jsonl")
+    reruns = _load(results / f"reruns{suffix}" / "rows.jsonl")
     if reruns:
         valid = [r for r in reruns if r["failed"] is not None]
         k = sum(1 for r in valid if r["failed"])
         changed = Counter(r.get("changed_rankings") for r in valid)
         walls = [r["wall_seconds"] for r in valid if r.get("wall_seconds")]
         out += [
-            "## 같은 커밋 반복 실행 (오탐률)",
+            f"## 같은 커밋 반복 실행 (오탐률, 골든셋 {version})",
             "",
             f"실패 {_wilson_txt(k, len(valid))}. 매번 빈 임베딩 캐시로 코퍼스 전체를 다시 임베딩했다.",
             f"기준선과 순위가 달라진 질의 수 분포: {dict(changed)}. 1회 소요 중앙값 {statistics.median(walls):.0f}초."
@@ -218,9 +253,7 @@ def render_gate(results: Path, reports: Path) -> Path | None:
             else "",
             "",
         ]
-    path = reports / "gate.md"
-    path.write_text("\n".join(out) + "\n")
-    return path
+    return out
 
 
 # ------------------------------------------------------------------ 리드타임

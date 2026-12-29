@@ -8,7 +8,7 @@
     python scripts/golden_v2.py freeze                                 # judgments.jsonl → queries·qrels·MANIFEST
 
 판정자에게는 후보를 의안번호 순으로 섞어 주고, 어느 검색기가 몇 위로 뽑았는지는 보여 주지 않는다.
-두 판정이 다른 쌍은 ``final`` 을 비워 두고, 요약문 전문을 읽어 채운 뒤에 freeze 한다.
+두 판정이 다른 쌍은 ``final`` 을 비워 두고, 요약문을 다시 읽어 채운 뒤에 freeze 한다.
 """
 
 from __future__ import annotations

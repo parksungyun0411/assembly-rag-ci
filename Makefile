@@ -38,20 +38,24 @@ update:  ## 증분 갱신 → data/index/live, reports/live/updates.jsonl
 weekly:  ## 증분 갱신 + 캐시 없는 전체 재구축 비교 → reports/live/weekly.jsonl
 	$(RUN) arc weekly
 
-gate:  ## PR 게이트 (고정 코퍼스 × 골든셋 v1, 기준선 비교 + 증분 정합성)
+gate:  ## PR 게이트 (고정 코퍼스 × 골든셋 v1·v2, 기준선 비교 + 증분 정합성)
 	$(RUN) arc gate --out results/runs/gate
+	$(RUN) arc gate --gate configs/gate-v2.yaml --out results/runs/gate-v2
 
 baseline:  ## 기준선 다시 고정 (의도한 개선을 반영할 때만, 커밋 메시지에 이유를 적는다)
 	$(RUN) arc gate --write-baseline --out results/runs/baseline
+	$(RUN) arc gate --gate configs/gate-v2.yaml --write-baseline --out results/runs/baseline-v2
 
 replay:  ## 되짚은 날짜별 스냅샷으로 증분 전략 5종 비교 → results/replay
 	$(RUN) arc replay
 
-planted:  ## regressions/*.patch 를 HEAD 임시 worktree에 적용해 게이트 실행 → results/planted
+planted:  ## regressions/*.patch 를 HEAD 임시 worktree에 적용해 게이트 실행 → results/planted, planted-v2
 	$(RUN) arc planted
+	$(RUN) arc planted --gate configs/gate-v2.yaml --out results/planted-v2
 
-reruns:  ## 같은 커밋 게이트 $(RERUNS)회(매번 빈 임베딩 캐시) → results/reruns
+reruns:  ## 같은 커밋 게이트 $(RERUNS)회(매번 빈 임베딩 캐시) → results/reruns, reruns-v2
 	$(RUN) arc reruns --n $(RERUNS)
+	$(RUN) arc reruns --n $(RERUNS) --gate configs/gate-v2.yaml --out results/reruns-v2
 
 leadtime:  ## 캐시 조건별 게이트 소요 시간 → results/leadtime
 	$(RUN) arc leadtime --repeats $(REPEATS)

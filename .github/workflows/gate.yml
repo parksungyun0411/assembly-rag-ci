@@ -1,5 +1,6 @@
 # PR 평가 게이트: 고정 코퍼스·골든셋으로 기준선 대비 검색 품질과 증분 정합성을 본다.
-# 실패하면 작업이 실패하고, 판정 요약은 작업 요약(Job summary)과 산출물에 남는다.
+# 골든셋 v1·v2로 한 번씩 판정하고, 하나라도 실패하면 작업이 실패한다.
+# 판정 요약은 작업 요약(Job summary)과 산출물에 남는다.
 name: gate
 
 on:
@@ -9,7 +10,7 @@ on:
       - "configs/**"
       - "data/gate/**"
       - "data/golden/**"
-      - "results/baseline/**"
+      - "results/baseline*/**"
       - "pyproject.toml"
       - "uv.lock"
   workflow_dispatch:
@@ -25,12 +26,34 @@ permissions:
 env:
   USE_CACHE: ${{ github.event_name != 'workflow_dispatch' || inputs.use_cache }}
 
+# shell 을 적어 두면 Actions 가 pipefail 을 켠다. 없으면 `명령 | tee` 에서 명령의 실패가 묻힌다.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   gate:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2 # PR 병합 커밋의 첫 부모(base)까지
+      - name: 판정 자료를 base 것으로 되돌림
+        # PR이 기준선·임계값·골든셋을 함께 고쳐 하락을 통과시키지 못하게 한다
+        if: github.event_name == 'pull_request'
+        run: |
+          paths=(configs/gate.yaml configs/gate-v2.yaml data/gate data/golden results/baseline results/baseline-v2)
+          changed=$(git diff --name-only HEAD^1 HEAD -- "${paths[@]}")
+          if [ -n "$changed" ]; then
+            {
+              echo "이 PR은 판정 자료를 바꿉니다. 아래 파일은 base 브랜치 것으로 되돌려 판정했습니다."
+              while read -r f; do echo "- $f"; done <<< "$changed"
+            } | tee -a "$GITHUB_STEP_SUMMARY"
+            for p in "${paths[@]}"; do
+              if git cat-file -e "HEAD^1:$p" 2>/dev/null; then git checkout HEAD^1 -- "$p"; fi
+            done
+          fi
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: "3.12"
@@ -52,16 +75,17 @@ jobs:
       - run: uv sync --frozen
       - name: 게이트
         run: |
-          args=(--out results/runs/gate --summary gate_summary.md)
+          args=()
           if [ "$USE_CACHE" != "true" ]; then args+=(--no-cache); fi
-          uv run arc gate "${args[@]}"
-      - name: 작업 요약
-        if: always()
-        run: |
-          if [ -f gate_summary.md ]; then cat gate_summary.md >> "$GITHUB_STEP_SUMMARY"; fi
+          status=0
+          for g in gate gate-v2; do
+            uv run arc gate --gate "configs/$g.yaml" --out "results/runs/$g" --summary "$g.md" "${args[@]}" || status=1
+            { echo "## $g"; cat "$g.md"; } >> "$GITHUB_STEP_SUMMARY"
+          done
+          exit "$status"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: gate-result
-          path: results/runs/gate/
+          path: results/runs/
           if-no-files-found: ignore

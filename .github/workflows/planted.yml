@@ -1,4 +1,4 @@
-# 검출률 측정: regressions/*.patch 를 하나씩 적용한 상태로 게이트를 돌린다.
+# 검출률 측정: regressions/*.patch 를 하나씩 적용한 상태로 게이트(골든셋 v1·v2)를 돌린다.
 # 같은 패치를 브랜치로 만들어 PR을 열면 gate.yml이 같은 판정을 낸다. 수동 실행 전용.
 name: planted
 
@@ -7,6 +7,11 @@ on:
 
 permissions:
   contents: read
+
+# shell 을 적어 두면 Actions 가 pipefail 을 켠다. 없으면 `명령 | tee` 에서 명령의 실패가 묻힌다.
+defaults:
+  run:
+    shell: bash
 
 jobs:
   list:
@@ -42,11 +47,14 @@ jobs:
         run: git apply "regressions/${{ matrix.patch }}"
       - run: uv sync --frozen
       - name: 게이트
-        run: uv run arc gate --no-fail --out "results/runs/${{ matrix.patch }}"
+        run: |
+          for g in gate gate-v2; do
+            uv run arc gate --gate "configs/$g.yaml" --no-fail --out "results/runs/$g/${{ matrix.patch }}"
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: planted-${{ matrix.patch }}
-          path: results/runs/${{ matrix.patch }}/
+          path: results/runs/
 
   summarize:
     needs: planted
@@ -62,9 +70,15 @@ jobs:
         with:
           pattern: planted-*
           path: runs
+          merge-multiple: true
       - run: uv sync --frozen
-      - run: uv run arc summarize-runs --dir runs --flag detected --out planted_summary.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: 집계
+        run: |
+          for g in gate gate-v2; do
+            echo "## $g"
+            uv run arc summarize-runs --dir "runs/$g" --flag detected --out "planted_$g.json"
+          done | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: planted-summary
-          path: planted_summary.json
+          path: planted_*.json

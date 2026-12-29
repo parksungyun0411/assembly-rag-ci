@@ -215,6 +215,29 @@ def cmd_replay(s: Settings, args: argparse.Namespace) -> None:
     print(f"[replay] {out} 행 {len(rows)}개")
 
 
+def cmd_snapshot_pair(s: Settings, args: argparse.Namespace) -> None:
+    from assembly_rag.collect import load_snapshot
+    from assembly_rag.replay import reconstruct_diff, snapshot_pair
+
+    cfg = PipelineConfig.load(args.config)
+    old, new = Path(args.old), Path(args.new)
+    a, b = load_snapshot(old), load_snapshot(new)
+    queries = [t for q in args.queries for t in _queries(Path(q))]
+    out = {
+        "old": old.name,
+        "new": new.name,
+        "reconstruct": reconstruct_diff(a, b, date.fromisoformat(old.name)),
+        "pair": snapshot_pair(
+            a, b, date.fromisoformat(new.name), cfg, make_encoder(s, cfg), queries
+        ),
+    }
+    path = Path(args.out)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(out, ensure_ascii=False, indent=2) + "\n")
+    print(json.dumps({k: v for k, v in out["reconstruct"].items() if k != "mismatches"}))
+    print(json.dumps(out["pair"]["events"]))
+
+
 def cmd_gate(s: Settings, args: argparse.Namespace) -> None:
     from assembly_rag.gate import render_summary, run_gate
 
@@ -237,13 +260,13 @@ def cmd_gate(s: Settings, args: argparse.Namespace) -> None:
 def cmd_planted(s: Settings, args: argparse.Namespace) -> None:
     from assembly_rag.experiments import run_planted
 
-    run_planted(Path(args.regressions), RESULTS / "planted", only=args.only)
+    run_planted(Path(args.regressions), Path(args.out), only=args.only, gate=args.gate)
 
 
 def cmd_reruns(s: Settings, args: argparse.Namespace) -> None:
     from assembly_rag.experiments import run_reruns
 
-    run_reruns(args.n, RESULTS / "reruns", cold_cache=not args.warm)
+    run_reruns(args.n, Path(args.out), cold_cache=not args.warm, gate=args.gate)
 
 
 def cmd_leadtime(s: Settings, args: argparse.Namespace) -> None:
@@ -330,6 +353,14 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--skip-numeric", action="store_true")
     c.set_defaults(func=cmd_replay)
 
+    c = sub.add_parser("snapshot-pair", help="실제 스냅샷 두 개로 되짚기와 증분 경로 확인")
+    c.add_argument("--config", default=str(CONFIG))
+    c.add_argument("--old", required=True)
+    c.add_argument("--new", required=True)
+    c.add_argument("--queries", action="append", required=True)
+    c.add_argument("--out", default="results/live_sample/pair.json")
+    c.set_defaults(func=cmd_snapshot_pair)
+
     c = sub.add_parser("gate", help="PR 게이트(검색 품질 + 증분 정합성)")
     c.add_argument("--config", default=str(CONFIG))
     c.add_argument("--gate", default=str(GATE))
@@ -346,11 +377,15 @@ def build_parser() -> argparse.ArgumentParser:
     c = sub.add_parser("planted", help="심어 둔 회귀 패치마다 게이트 실행")
     c.add_argument("--regressions", default="regressions")
     c.add_argument("--only", default="", help="쉼표로 구분한 패치 이름 접두어")
+    c.add_argument("--gate", default=str(GATE))
+    c.add_argument("--out", default="results/planted")
     c.set_defaults(func=cmd_planted)
 
     c = sub.add_parser("reruns", help="같은 커밋 게이트 반복 실행(오탐률)")
     c.add_argument("--n", type=int, default=20)
     c.add_argument("--warm", action="store_true", help="임베딩 캐시를 유지(기본은 매번 빈 캐시)")
+    c.add_argument("--gate", default=str(GATE))
+    c.add_argument("--out", default="results/reruns")
     c.set_defaults(func=cmd_reruns)
 
     c = sub.add_parser("leadtime", help="캐시 유무별 게이트 소요 시간")

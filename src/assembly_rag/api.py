@@ -153,12 +153,16 @@ class AssemblyClient:
                 ".env 에 ASSEMBLY_API_KEY 를 넣으세요"
             )
         page = 1
-        seen = 0
+        seen = total = 0
         while True:
-            total, rows = self.get(MEMBER_BILLS, {"AGE": age, "pIndex": page, "pSize": page_size})
+            n, rows = self.get(MEMBER_BILLS, {"AGE": age, "pIndex": page, "pSize": page_size})
+            total = max(total, n)  # 빈 쪽은 전체 건수도 0으로 온다
             if page == 1:
                 log(f"[api] {MEMBER_BILLS} AGE={age} 전체 {total}건")
             if not rows:
+                if seen < total:
+                    # 덜 받은 목록으로 스냅샷을 만들면 빠진 의안이 모두 삭제로 처리된다
+                    raise ApiError(f"{MEMBER_BILLS}: 전체 {total}건 중 {seen}건에서 목록이 끊김")
                 break
             yield from rows
             seen += len(rows)

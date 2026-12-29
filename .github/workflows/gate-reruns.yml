@@ -1,4 +1,4 @@
-# 오탐률 측정: 같은 커밋에서 게이트를 20번 돌린다. 매번 빈 임베딩 캐시로 처음부터 임베딩하므로
+# 오탐률 측정: 같은 커밋에서 게이트(골든셋 v1·v2)를 20번 돌린다. 매번 빈 임베딩 캐시로 처음부터 임베딩하므로
 # 러너(CPU 종류)가 달라서 생기는 수치 차이가 판정을 바꾸는지 본다. 수동 실행 전용.
 name: gate-reruns
 
@@ -13,6 +13,11 @@ on:
 
 permissions:
   contents: read
+
+# shell 을 적어 두면 Actions 가 pipefail 을 켠다. 없으면 `명령 | tee` 에서 명령의 실패가 묻힌다.
+defaults:
+  run:
+    shell: bash
 
 jobs:
   rerun:
@@ -38,12 +43,15 @@ jobs:
       - name: 게이트(빈 임베딩 캐시)
         run: |
           lscpu | grep 'Model name' | tee cpu.txt
-          uv run arc gate --no-cache --no-fail --out results/runs/rerun-${{ matrix.run }}
-          cp cpu.txt results/runs/rerun-${{ matrix.run }}/
+          for g in gate gate-v2; do
+            out="results/runs/$g/rerun-${{ matrix.run }}"
+            uv run arc gate --gate "configs/$g.yaml" --no-cache --no-fail --out "$out"
+            cp cpu.txt "$out/"
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: rerun-${{ matrix.run }}
-          path: results/runs/rerun-${{ matrix.run }}/
+          path: results/runs/
 
   summarize:
     needs: rerun
@@ -59,9 +67,15 @@ jobs:
         with:
           pattern: rerun-*
           path: runs
+          merge-multiple: true
       - run: uv sync --frozen
-      - run: uv run arc summarize-runs --dir runs --flag failed --out reruns_summary.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: 집계
+        run: |
+          for g in gate gate-v2; do
+            echo "## $g"
+            uv run arc summarize-runs --dir "runs/$g" --flag failed --out "reruns_$g.json"
+          done | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: reruns-summary
-          path: reruns_summary.json
+          path: reruns_*.json

@@ -1,0 +1,19 @@
+{
+  "version": "v2",
+  "created": "2026-12-29",
+  "frozen": true,
+  "n_drafts": 90,
+  "n_queries": 84,
+  "n_qrels": 352,
+  "n_judged_pairs": 1383,
+  "judge_agreement": {
+    "same_grade": 1304,
+    "kappa_grade": 0.864,
+    "kappa_relevant": 0.91
+  },
+  "corpus": "data/gate/v1/bills.jsonl",
+  "corpus_sha256": "2c483f59347848b2f0e3dd8be1cc15539746cdc0f3063f23a26a5981f9d6b452",
+  "sha256": "461c254508ba269911f768c46eb90da60cf1ced886a85f9c2f9dcd9d0edd1db2",
+  "sha256_of": "queries.jsonl + qrels.jsonl (assembly_rag.gate.golden_sha)",
+  "drafts_sha256": "70de6203fd274b0e705fe55fee4a09be1624ccc0e45684d0b01ea0e7c85f08e3"
+}

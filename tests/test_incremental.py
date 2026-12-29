@@ -9,6 +9,7 @@ from assembly_rag.docs import render_corpus
 from assembly_rag.embed import EmbeddingCache, Encoder, HashEmbedder
 from assembly_rag.incremental import Paths, apply_update, build_full, plan_update
 from assembly_rag.index import VectorIndex
+from assembly_rag.replay import reconstruct_diff, snapshot_pair
 
 from .conftest import bill
 
@@ -110,3 +111,35 @@ def test_cache_hits_on_unchanged_chunks(cfg, tmp_path):
     misses = enc.misses
     build_full(render_corpus(BILLS), enc, cfg)
     assert enc.misses == misses and enc.hits >= misses
+
+
+def test_reconstruct_diff_finds_late_registered_dates():
+    day = date(2026, 8, 5)
+    old = [bill("1"), bill("2"), bill("3"), bill("4")]
+    new = [
+        bill("1", committee_dt="2026-08-04"),  # 그날 이전 날짜가 나중에 채워짐
+        bill("2", committee_dt="2026-08-20"),  # 그날 뒤의 일이라 되짚으면 같다
+        bill("3", summary="정정된 요약문."),
+    ]
+    out = reconstruct_diff(old, new, day)
+    assert out["n_compared"] == 3 and out["n_disappeared"] == 1
+    assert {r["bill_no"]: r["fields"] for r in out["mismatches"]} == {
+        "1": ["committee_dt"],
+        "3": ["summary"],
+    }
+
+
+def test_snapshot_pair_leaves_nothing_only_with_all_paths(cfg):
+    old = [bill("1"), bill("2"), bill("3")]
+    new = [
+        bill("1", committee_dt="2026-08-20"),
+        bill("2", proc_dt="2026-08-21", proc_result="철회"),
+        bill("3"),
+        bill("4", propose_dt="2026-08-22"),
+    ]
+    enc = Encoder(HashEmbedder(), cfg.embedding)
+    out = snapshot_pair(old, new, date(2026, 8, 30), cfg, enc, ["간병"])
+    assert out["events"] == {"new": 1, "changed_text": 1, "changed_meta": 0, "deleted": 1}
+    st = out["strategies"]
+    assert st["full"]["stale_rate"] == 0 and st["full"]["missing"] == 0
+    assert st["no_delete"]["zombie"] == 1 and st["no_change"]["stale_text"] == 1

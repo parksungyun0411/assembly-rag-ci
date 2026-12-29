@@ -24,7 +24,7 @@ from typing import Any
 
 from assembly_rag.config import PipelineConfig
 from assembly_rag.diff import content_diff, retrieval_diff, vector_diff
-from assembly_rag.docs import Doc, render_corpus
+from assembly_rag.docs import Doc, render_corpus, render_doc
 from assembly_rag.embed import Encoder
 from assembly_rag.incremental import Paths, apply_update, build_full
 from assembly_rag.index import VectorIndex
@@ -155,4 +155,92 @@ def numeric_check(
         "retrieval_pending": retrieval_diff(idx, full, qv, cfg.retrieval.depth, pending_only=True),
         "rebuild_seconds": round(rebuild_s, 1),
         "n_chunks": full.n_chunks,
+    }
+
+
+def reconstruct_diff(
+    old: list[dict[str, Any]], new: list[dict[str, Any]], day: date
+) -> dict[str, Any]:
+    """되짚기 검증: 나중 스냅샷에서 ``day`` 로 되짚은 문서가 그날 실제로 받은 스냅샷의 문서와 같은가.
+
+    두 스냅샷에 모두 있는 의안만 본다. 다르면 문서의 어느 부분이 다른지와, 어느 원천 필드가 원인인지를
+    남긴다(그날 이전 날짜로 나중에 채워진 단계 날짜, 바뀐 의안명·요약문 등).
+    """
+    by_new = {b["bill_id"]: b for b in new}
+    both = [(b, by_new[b["bill_id"]]) for b in old if b["bill_id"] in by_new]
+    causes: dict[str, int] = {}
+    rows = []
+    for a, b in both:
+        da, db = render_doc(a, day), render_doc(b, day)
+        ha = (da.text_hash, da.meta_hash) if da else None
+        hb = (db.text_hash, db.meta_hash) if db else None
+        if ha == hb:
+            continue
+        fields = [
+            k
+            for k in sorted(set(a) | set(b))
+            if a.get(k) != b.get(k)
+            # 그날 뒤에 일어난 단계는 되짚을 때 빠지므로 원인이 아니다
+            and not (k.endswith("_dt") and str(b.get(k) or "") > day.isoformat())
+            and not k.endswith("_result")
+        ]
+        for k in fields:
+            causes[k] = causes.get(k, 0) + 1
+        rows.append(
+            {
+                "bill_no": a["bill_no"],
+                "fields": fields,
+                "header_then": da.header if da else None,
+                "header_reconstructed": db.header if db else None,
+            }
+        )
+    return {
+        "day": day.isoformat(),
+        "n_old": len(old),
+        "n_compared": len(both),
+        "n_disappeared": len(old) - len(both),
+        "n_mismatch": len(rows),
+        "mismatch_by_field": dict(sorted(causes.items(), key=lambda kv: -kv[1])),
+        "mismatches": rows,
+    }
+
+
+def snapshot_pair(
+    old: list[dict[str, Any]],
+    new: list[dict[str, Any]],
+    day_new: date,
+    cfg: PipelineConfig,
+    encoder: Encoder,
+    queries: list[str],
+) -> dict[str, Any]:
+    """실제로 받은 두 스냅샷 사이를 한 번에 갱신했을 때, 끈 경로마다 무엇이 남는지 본다.
+
+    ``replay`` 와 같은 비교지만 되짚은 상태를 쓰지 않는다. 하루 단위가 아니라 window7 은 뺀다.
+    """
+    before, truth = render_corpus(old), render_corpus(new)
+    full = build_full(truth, encoder, cfg, day_new)
+    qv = encoder.queries(queries)
+    k = cfg.retrieval.depth
+    strategies = {}
+    for name in ("full", "no_delete", "no_change", "new_only"):
+        idx = VectorIndex()
+        apply_update(idx, before, encoder, cfg)
+        apply_update(idx, truth, encoder, cfg, STRATEGIES[name], day_new)
+        cd = content_diff(idx, truth)
+        cd.pop("examples")
+        strategies[name] = {
+            **cd,
+            "retrieval": retrieval_diff(idx, full, qv, k),
+            "retrieval_pending": retrieval_diff(idx, full, qv, k, pending_only=True),
+        }
+    old_sum = {b["bill_id"]: b.get("summary") for b in old}
+    return {
+        "events": day_events(before, truth),
+        "summary_changed": sum(
+            1 for b in new if b["bill_id"] in old_sum and old_sum[b["bill_id"]] != b.get("summary")
+        ),
+        "n_docs_old": len(before),
+        "n_docs_new": len(truth),
+        "n_queries": len(queries),
+        "strategies": strategies,
     }

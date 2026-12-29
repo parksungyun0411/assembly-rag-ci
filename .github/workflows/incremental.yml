@@ -15,6 +15,11 @@ concurrency:
   group: live-index
   cancel-in-progress: false
 
+# shell 을 적어 두면 Actions 가 pipefail 을 켠다. 없으면 `명령 | tee` 에서 명령의 실패가 묻힌다.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   update:
     runs-on: ubuntu-latest
