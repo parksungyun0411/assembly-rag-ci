@@ -1,0 +1,20 @@
+# 골든셋 v2용 PR 게이트. 판정 규칙(허용 하락, McNemar, 정합성 날짜)은 configs/gate.yaml 과 똑같이 두고
+# 골든셋과 기준선만 바꿨다. v1과 결과가 다르면 그 차이는 골든셋에서 온 것이다.
+# 심어 둔 회귀를 v2로 돌리기 전(2026-12-29)에 정했다.
+golden_dir: data/golden/v2
+corpus:
+  path: data/gate/v1/bills.jsonl
+  sha256: 2c483f59347848b2f0e3dd8be1cc15539746cdc0f3063f23a26a5981f9d6b452
+baseline_dir: results/baseline-v2
+
+max_drop:
+  hit@10: 0.05
+  mrr: 0.05
+  ndcg@10: 0.05
+
+mcnemar:
+  metric: hit@10
+  alpha: 0.05
+
+consistency:
+  checkpoints: ["2026-08-01", "2026-08-20", "2026-09-10", "2026-09-20", "2026-10-10", "2026-10-28"]
