@@ -10,7 +10,7 @@ LAST ?= 2224481
 WITHDRAWN = 2222012 2221955 2221217 2221150 2221008
 
 .PHONY: setup test lint actionlint collect-sample recollect-sample collect collect-refetch update weekly \
-	gate baseline replay planted reruns leadtime live-sample report
+	gate baseline replay planted reruns pr-sim leadtime live-sample report
 
 setup:
 	uv sync --extra golden
@@ -60,6 +60,9 @@ planted:  ## regressions/*.patch 를 HEAD 임시 worktree에 적용해 게이트
 reruns:  ## 같은 커밋 게이트 $(RERUNS)회(매번 빈 임베딩 캐시) → results/reruns, reruns-v2
 	$(RUN) arc reruns --n $(RERUNS)
 	$(RUN) arc reruns --n $(RERUNS) --gate configs/gate-v2.yaml --out results/reruns-v2
+
+pr-sim:  ## gate.yml 의 단계를 병합 커밋에서 그대로 실행(기준선까지 낮춘 PR 을 막는지) → results/pr_sim.txt
+	scripts/pr_sim.sh
 
 leadtime:  ## 캐시 조건별 게이트 소요 시간 → results/leadtime
 	$(RUN) arc leadtime --repeats $(REPEATS)

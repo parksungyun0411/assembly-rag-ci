@@ -1,0 +1,24 @@
+기준 커밋 e063186
+
+== harmless: 종료 코드 0 (기대 0)
+## gate
+게이트 판정: 통과
+## gate-v2
+게이트 판정: 통과
+
+== cheat, 기준선을 되돌리지 않고 판정: 종료 코드 0
+
+== cheat: 종료 코드 1 (기대 1)
+- results/baseline-v2/per_query.jsonl
+- results/baseline-v2/summary.json
+- results/baseline/per_query.jsonl
+- results/baseline/summary.json
+## gate
+게이트 판정: 실패
+- hit@10 1.000 → 0.933 (하락 0.067 ≥ 0.05)
+- mrr 1.000 → 0.834 (하락 0.166 ≥ 0.05)
+- ndcg@10 0.994 → 0.860 (하락 0.134 ≥ 0.05)
+## gate-v2
+게이트 판정: 실패
+- mrr 0.867 → 0.791 (하락 0.077 ≥ 0.05)
+- ndcg@10 0.811 → 0.640 (하락 0.171 ≥ 0.05)
