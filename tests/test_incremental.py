@@ -4,6 +4,7 @@ from datetime import date
 
 import pytest
 
+from assembly_rag import embed
 from assembly_rag.diff import content_diff, retrieval_diff, vector_diff
 from assembly_rag.docs import render_corpus
 from assembly_rag.embed import EmbeddingCache, Encoder, HashEmbedder
@@ -111,6 +112,15 @@ def test_cache_hits_on_unchanged_chunks(cfg, tmp_path):
     misses = enc.misses
     build_full(render_corpus(BILLS), enc, cfg)
     assert enc.misses == misses and enc.hits >= misses
+
+
+def test_cache_misses_when_library_version_changes(cfg, tmp_path, monkeypatch):
+    cache = EmbeddingCache(tmp_path / "emb.sqlite")
+    build_full(render_corpus(BILLS), Encoder(HashEmbedder(), cfg.embedding, cache), cfg)
+    monkeypatch.setattr(embed, "version", lambda name: "0")
+    enc = Encoder(HashEmbedder(), cfg.embedding, cache)
+    build_full(render_corpus(BILLS), enc, cfg)
+    assert enc.hits == 0 and enc.misses > 0
 
 
 def test_reconstruct_diff_finds_late_registered_dates():

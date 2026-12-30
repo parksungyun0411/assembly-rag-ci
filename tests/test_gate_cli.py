@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import importlib.util
 import json
 from pathlib import Path
 
 import pytest
 import yaml
 
-from assembly_rag import cli, docs
+from assembly_rag import cli, docs, embed
 from assembly_rag.embed import Encoder, HashEmbedder
 from assembly_rag.gate import file_sha, golden_sha
 from assembly_rag.index import VectorIndex
@@ -99,3 +100,41 @@ def test_edited_golden_exits_one(gate_args, tmp_path):
         cli.main(gate_args)
     assert e.value.code == 1
     assert "골든셋 해시" in _reasons(tmp_path)
+
+
+def _edited_embed(tmp_path: Path, old: str, new: str):
+    """embed.py 의 한 줄을 바꾼 사본을 모듈로 불러온다."""
+    src = Path(embed.__file__).read_text(encoding="utf-8")
+    assert src.count(old) == 1
+    path = tmp_path / "embed_edited.py"
+    path.write_text(src.replace(old, new), encoding="utf-8")
+    spec = importlib.util.spec_from_file_location("embed_edited", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_embed_code_regression_exits_one_with_warm_cache(gate_args, tmp_path, monkeypatch):
+    def use(mod) -> None:
+        def make_encoder(s, cfg, **kw):
+            cache = mod.open_cache(tmp_path / "emb")
+            return mod.Encoder(mod.HashEmbedder(), cfg.embedding, cache)
+
+        monkeypatch.setattr(cli, "make_encoder", make_encoder)
+
+    def misses() -> int:
+        out = json.loads((tmp_path / "out" / "gate.json").read_text())
+        return out["embedding"]["cache_misses_total"]
+
+    use(embed)
+    cli.main(gate_args)
+    assert misses() > 0
+    cli.main(gate_args)
+    assert misses() == 0  # 같은 코드는 채워 둔 캐시만 쓴다
+    # 입력을 앞 20자에서 자르는 변경. 질의는 20자보다 짧아 그대로이고, 문서는 주제가 잘려 나간다
+    use(_edited_embed(tmp_path, "range(len(t) - 1)", "range(min(len(t), 20) - 1)"))
+    with pytest.raises(SystemExit) as e:
+        cli.main(gate_args)
+    assert e.value.code == 1
+    assert misses() > 0
+    assert "mrr" in _reasons(tmp_path)

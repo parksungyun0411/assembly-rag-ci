@@ -3,8 +3,10 @@
 rag-eval-harness의 ``SentenceTransformerEmbedder`` 는 모델 리비전을 받지 않아서 여기서 따로 감싼다.
 ``encode`` 는 같은 규약(L2 정규화된 float32 배열)을 따른다.
 
-캐시 키는 (모델, 리비전, 최대 길이, 접두어를 붙인 글자)의 해시다. 설정이 하나라도 다르면 다른 키가
-되므로, 청크 크기나 모델을 바꾼 PR은 캐시를 잘못 재사용할 수 없다.
+캐시 키는 (임베딩 코드 지문, 모델, 리비전, 최대 길이, 접두어를 붙인 글자)의 해시다. 코드 지문은 이 파일의
+내용과 임베딩 라이브러리 버전에서 낸다. 설정만 키에 넣으면 이 파일이나 라이브러리를 바꾼 PR이 예전 벡터로
+채점되어 게이트를 통과한다. 주석만 고쳐도 캐시가 빗나가지만, 다시 임베딩할 뿐 결과는 같다.
+벡터를 바꾸는 코드는 이 파일 안에 둔다. 다른 파일에 두면 지문이 알아채지 못한다.
 장치는 기본 CPU로 고정한다. GitHub 호스티드 러너와 같은 조건에서 재고, mps의 비결정성을 피하려는 것이다.
 """
 
@@ -14,12 +16,23 @@ import hashlib
 import sqlite3
 import time
 from collections.abc import Sequence
+from importlib.metadata import version
 from pathlib import Path
 from typing import Protocol
 
 import numpy as np
 
 from assembly_rag.config import EmbeddingConfig
+
+LIBRARIES = ("sentence-transformers", "transformers", "tokenizers", "torch", "numpy")
+
+
+def code_fingerprint() -> str:
+    """이 파일과 임베딩 라이브러리 버전의 해시."""
+    h = hashlib.sha256(Path(__file__).read_bytes())
+    for name in LIBRARIES:
+        h.update(f"\x1f{name}={version(name)}".encode())
+    return h.hexdigest()
 
 
 class Embedder(Protocol):
@@ -104,12 +117,14 @@ class Encoder:
         self.embedder = embedder
         self.cfg = cfg
         self.cache = cache
+        self.code = code_fingerprint()
         self.hits = 0
         self.misses = 0
         self.embed_seconds = 0.0
 
     def _key(self, text: str) -> str:
-        blob = "\x1f".join((self.cfg.model, self.cfg.revision, str(self.cfg.max_seq_length), text))
+        cfg = self.cfg
+        blob = "\x1f".join((self.code, cfg.model, cfg.revision, str(cfg.max_seq_length), text))
         return hashlib.sha256(blob.encode("utf-8")).hexdigest()
 
     def _embed(self, texts: Sequence[str]) -> np.ndarray:

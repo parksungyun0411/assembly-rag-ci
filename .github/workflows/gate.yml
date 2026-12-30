@@ -70,8 +70,8 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .cache/emb
-          key: emb-${{ hashFiles('configs/pipeline.yaml', 'data/gate/**', 'src/assembly_rag/docs.py') }}
-          restore-keys: emb-
+          # 임베딩 코드나 라이브러리가 바뀐 PR은 빈 캐시에서 시작한다. 그래서 restore-keys 를 두지 않는다
+          key: emb-${{ hashFiles('configs/pipeline.yaml', 'data/gate/**', 'src/assembly_rag/docs.py', 'src/assembly_rag/embed.py', 'uv.lock') }}
       - run: uv sync --frozen
       - name: 게이트
         run: |
