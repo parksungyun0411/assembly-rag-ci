@@ -91,13 +91,3 @@ def status_at(bill: dict[str, Any], day: date | None = None) -> dict[str, Any] |
         "committee": committee,
         "pending": pending,
     }
-
-
-def event_dates(bill: dict[str, Any]) -> list[date]:
-    """색인 문서를 바꾸는 날짜 목록(발의·각 단계·철회)."""
-    out = []
-    for dt_field, _, _ in STAGES:
-        d = _d(bill.get(dt_field))
-        if d is not None:
-            out.append(d)
-    return sorted(set(out))
