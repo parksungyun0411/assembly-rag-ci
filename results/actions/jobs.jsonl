@@ -1,0 +1,35 @@
+{"workflow": "gate", "run_id": 52650515658, "head": "8804971fa55ed4b2c719e280d3e7c3a20789e5c7", "at": "2026-12-30T00:58:56Z", "job": "gate", "conclusion": "success", "seconds": 107}
+{"workflow": "ci", "run_id": 52650515687, "head": "8804971fa55ed4b2c719e280d3e7c3a20789e5c7", "at": "2026-12-30T00:58:56Z", "job": "test", "conclusion": "success", "seconds": 18}
+{"workflow": "gate-reruns", "run_id": 52650519657, "head": "8804971fa55ed4b2c719e280d3e7c3a20789e5c7", "at": "2026-12-30T00:58:57Z", "job": "rerun (6)", "conclusion": "success", "seconds": 542}
+{"workflow": "gate-reruns", "run_id": 52650519657, "head": "8804971fa55ed4b2c719e280d3e7c3a20789e5c7", "at": "2026-12-30T00:58:57Z", "job": "rerun (2)", "conclusion": "success", "seconds": 661}
+{"workflow": "gate-reruns", "run_id": 52650519657, "head": "8804971fa55ed4b2c719e280d3e7c3a20789e5c7", "at": "2026-12-30T00:58:57Z", "job": "rerun (3)", "conclusion": "success", "seconds": 558}
+{"workflow": "gate-reruns", "run_id": 52650519657, "head": "8804971fa55ed4b2c719e280d3e7c3a20789e5c7", "at": "2026-12-30T00:58:57Z", "job": "rerun (1)", "conclusion": "success", "seconds": 446}
+{"workflow": "gate-reruns", "run_id": 52650519657, "head": "8804971fa55ed4b2c719e280d3e7c3a20789e5c7", "at": "2026-12-30T00:58:57Z", "job": "rerun (7)", "conclusion": "success", "seconds": 854}
+{"workflow": "gate-reruns", "run_id": 52650519657, "head": "8804971fa55ed4b2c719e280d3e7c3a20789e5c7", "at": "2026-12-30T00:58:57Z", "job": "rerun (9)", "conclusion": "success", "seconds": 846}
+{"workflow": "gate-reruns", "run_id": 52650519657, "head": "8804971fa55ed4b2c719e280d3e7c3a20789e5c7", "at": "2026-12-30T00:58:57Z", "job": "rerun (8)", "conclusion": "success", "seconds": 693}
+{"workflow": "gate-reruns", "run_id": 52650519657, "head": "8804971fa55ed4b2c719e280d3e7c3a20789e5c7", "at": "2026-12-30T00:58:57Z", "job": "rerun (10)", "conclusion": "success", "seconds": 517}
+{"workflow": "gate-reruns", "run_id": 52650519657, "head": "8804971fa55ed4b2c719e280d3e7c3a20789e5c7", "at": "2026-12-30T00:58:57Z", "job": "rerun (14)", "conclusion": "success", "seconds": 757}
+{"workflow": "gate-reruns", "run_id": 52650519657, "head": "8804971fa55ed4b2c719e280d3e7c3a20789e5c7", "at": "2026-12-30T00:58:57Z", "job": "rerun (11)", "conclusion": "success", "seconds": 817}
+{"workflow": "gate-reruns", "run_id": 52650519657, "head": "8804971fa55ed4b2c719e280d3e7c3a20789e5c7", "at": "2026-12-30T00:58:57Z", "job": "rerun (15)", "conclusion": "success", "seconds": 905}
+{"workflow": "gate-reruns", "run_id": 52650519657, "head": "8804971fa55ed4b2c719e280d3e7c3a20789e5c7", "at": "2026-12-30T00:58:57Z", "job": "rerun (13)", "conclusion": "success", "seconds": 525}
+{"workflow": "gate-reruns", "run_id": 52650519657, "head": "8804971fa55ed4b2c719e280d3e7c3a20789e5c7", "at": "2026-12-30T00:58:57Z", "job": "rerun (12)", "conclusion": "success", "seconds": 779}
+{"workflow": "gate-reruns", "run_id": 52650519657, "head": "8804971fa55ed4b2c719e280d3e7c3a20789e5c7", "at": "2026-12-30T00:58:57Z", "job": "rerun (5)", "conclusion": "success", "seconds": 857}
+{"workflow": "gate-reruns", "run_id": 52650519657, "head": "8804971fa55ed4b2c719e280d3e7c3a20789e5c7", "at": "2026-12-30T00:58:57Z", "job": "rerun (4)", "conclusion": "success", "seconds": 545}
+{"workflow": "gate-reruns", "run_id": 52650519657, "head": "8804971fa55ed4b2c719e280d3e7c3a20789e5c7", "at": "2026-12-30T00:58:57Z", "job": "rerun (16)", "conclusion": "success", "seconds": 688}
+{"workflow": "gate-reruns", "run_id": 52650519657, "head": "8804971fa55ed4b2c719e280d3e7c3a20789e5c7", "at": "2026-12-30T00:58:57Z", "job": "rerun (17)", "conclusion": "success", "seconds": 566}
+{"workflow": "gate-reruns", "run_id": 52650519657, "head": "8804971fa55ed4b2c719e280d3e7c3a20789e5c7", "at": "2026-12-30T00:58:57Z", "job": "rerun (20)", "conclusion": "success", "seconds": 831}
+{"workflow": "gate-reruns", "run_id": 52650519657, "head": "8804971fa55ed4b2c719e280d3e7c3a20789e5c7", "at": "2026-12-30T00:58:57Z", "job": "rerun (19)", "conclusion": "success", "seconds": 455}
+{"workflow": "gate-reruns", "run_id": 52650519657, "head": "8804971fa55ed4b2c719e280d3e7c3a20789e5c7", "at": "2026-12-30T00:58:57Z", "job": "rerun (18)", "conclusion": "success", "seconds": 444}
+{"workflow": "gate-reruns", "run_id": 52650519657, "head": "8804971fa55ed4b2c719e280d3e7c3a20789e5c7", "at": "2026-12-30T00:58:57Z", "job": "summarize", "conclusion": "success", "seconds": 23}
+{"workflow": "planted", "run_id": 52650523427, "head": "8804971fa55ed4b2c719e280d3e7c3a20789e5c7", "at": "2026-12-30T00:58:59Z", "job": "list", "conclusion": "success", "seconds": 4}
+{"workflow": "planted", "run_id": 52650523427, "head": "8804971fa55ed4b2c719e280d3e7c3a20789e5c7", "at": "2026-12-30T00:58:59Z", "job": "planted (P02-depth-5.patch)", "conclusion": "success", "seconds": 175}
+{"workflow": "planted", "run_id": 52650523427, "head": "8804971fa55ed4b2c719e280d3e7c3a20789e5c7", "at": "2026-12-30T00:58:59Z", "job": "planted (P08-max-seq-64.patch)", "conclusion": "success", "seconds": 73}
+{"workflow": "planted", "run_id": 52650523427, "head": "8804971fa55ed4b2c719e280d3e7c3a20789e5c7", "at": "2026-12-30T00:58:59Z", "job": "planted (P05-no-prefix.patch)", "conclusion": "success", "seconds": 166}
+{"workflow": "planted", "run_id": 52650523427, "head": "8804971fa55ed4b2c719e280d3e7c3a20789e5c7", "at": "2026-12-30T00:58:59Z", "job": "planted (P10-text-as-meta.patch)", "conclusion": "success", "seconds": 144}
+{"workflow": "planted", "run_id": 52650523427, "head": "8804971fa55ed4b2c719e280d3e7c3a20789e5c7", "at": "2026-12-30T00:58:59Z", "job": "planted (P06-query-prefix-swap.patch)", "conclusion": "success", "seconds": 154}
+{"workflow": "planted", "run_id": 52650523427, "head": "8804971fa55ed4b2c719e280d3e7c3a20789e5c7", "at": "2026-12-30T00:58:59Z", "job": "planted (P04-summary-first-line.patch)", "conclusion": "success", "seconds": 87}
+{"workflow": "planted", "run_id": 52650523427, "head": "8804971fa55ed4b2c719e280d3e7c3a20789e5c7", "at": "2026-12-30T00:58:59Z", "job": "planted (P09-skip-delete.patch)", "conclusion": "success", "seconds": 115}
+{"workflow": "planted", "run_id": 52650523427, "head": "8804971fa55ed4b2c719e280d3e7c3a20789e5c7", "at": "2026-12-30T00:58:59Z", "job": "planted (P03-model-minilm.patch)", "conclusion": "success", "seconds": 72}
+{"workflow": "planted", "run_id": 52650523427, "head": "8804971fa55ed4b2c719e280d3e7c3a20789e5c7", "at": "2026-12-30T00:58:59Z", "job": "planted (P07-no-title.patch)", "conclusion": "success", "seconds": 145}
+{"workflow": "planted", "run_id": 52650523427, "head": "8804971fa55ed4b2c719e280d3e7c3a20789e5c7", "at": "2026-12-30T00:58:59Z", "job": "planted (P01-chunk-small.patch)", "conclusion": "success", "seconds": 123}
+{"workflow": "planted", "run_id": 52650523427, "head": "8804971fa55ed4b2c719e280d3e7c3a20789e5c7", "at": "2026-12-30T00:58:59Z", "job": "summarize", "conclusion": "success", "seconds": 20}
