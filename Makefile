@@ -4,9 +4,13 @@
 RUN = uv run $(if $(wildcard .env),--env-file .env,)
 REPEATS ?= 3
 RERUNS ?= 20
+OLD ?= 2026-10-28
+NEW ?= 2026-12-30
+LAST ?= 2224481
+WITHDRAWN = 2222012 2221955 2221217 2221150 2221008
 
-.PHONY: setup test lint actionlint collect-sample collect collect-refetch update weekly \
-	gate baseline replay planted reruns leadtime report
+.PHONY: setup test lint actionlint collect-sample recollect-sample collect collect-refetch update weekly \
+	gate baseline replay planted reruns leadtime live-sample report
 
 setup:
 	uv sync --extra golden
@@ -59,6 +63,19 @@ reruns:  ## 같은 커밋 게이트 $(RERUNS)회(매번 빈 임베딩 캐시) �
 
 leadtime:  ## 캐시 조건별 게이트 소요 시간 → results/leadtime
 	$(RUN) arc leadtime --repeats $(REPEATS)
+
+recollect-sample:  ## 게이트 코퍼스와 같은 의안번호를 오늘 다시 조회 + 그 뒤 발의분 LAST 까지 (키 없이, 약 2,400회 호출)
+	$(RUN) arc collect-sample --refetch-summaries --start 2200001 --stop 2220151 --step 50
+	$(RUN) arc collect-sample --refetch-summaries --start 2220156 --stop 2222156 --step 5
+	set -e; for n in $(WITHDRAWN); do $(RUN) arc collect-sample --refetch-summaries --start $$n --stop $$n --step 1; done
+	$(RUN) arc collect-sample --refetch-summaries --start 2222161 --stop $(LAST) --step 5
+
+live-sample:  ## 키 없이 받은 두 날짜 스냅샷(OLD·NEW)으로 운영 명령과 되짚기 확인 → results/live_sample
+	rm -rf data/index/live_sample results/live_sample
+	$(RUN) arc update --snapshot data/snapshots/$(OLD) --index data/index/live_sample --log results/live_sample/updates.jsonl
+	$(RUN) arc weekly --snapshot data/snapshots/$(NEW) --index data/index/live_sample --log results/live_sample/weekly.jsonl
+	$(RUN) arc snapshot-pair --old data/snapshots/$(OLD) --new data/snapshots/$(NEW) \
+		--queries data/golden/v1/queries.jsonl --queries data/golden/v2/queries.jsonl
 
 report:  ## results/ → reports/*.md
 	$(RUN) arc report

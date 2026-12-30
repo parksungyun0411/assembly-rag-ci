@@ -320,10 +320,89 @@ def render_leadtime(results: Path, reports: Path) -> Path | None:
     return path
 
 
+# ------------------------------------------------------------------ 실제 스냅샷 두 개
+
+
+def render_live_sample(results: Path, reports: Path) -> Path | None:
+    src = results / "live_sample"
+    if not (src / "pair.json").exists():
+        return None
+    d = json.loads((src / "pair.json").read_text())
+    rec, pair = d["reconstruct"], d["pair"]
+    ev = pair["events"]
+    week = _load(src / "weekly.jsonl")[-1]
+    upd, before = week["update"], week["update"]["before"]
+    n_q = pair["n_queries"]
+    body = []
+    for s, r in pair["strategies"].items():
+        a, b = r["retrieval"], r["retrieval_pending"]
+        body.append(
+            [
+                STRATEGY_NAMES[s],
+                f"{_pct(r['stale_rate'])} (좀비 {r['zombie']}, 누락 {r['missing']})",
+                f"{a['set_mismatch']}/{n_q}",
+                f"{b['set_mismatch']}/{n_q}",
+            ]
+        )
+    fields = ", ".join(f"`{k}` {v}건" for k, v in rec["mismatch_by_field"].items()) or "없음"
+    out = [
+        f"# 실제 스냅샷 두 개로 본 증분 갱신: {d['old']} → {d['new']}",
+        "",
+        "`make live-sample` 결과(`results/live_sample/`). 인증키 없이 같은 의안번호를 다시 조회하고 그 뒤 새로 발의된",
+        "의안을 더한 표본이다. 되짚은 상태가 아니라 두 날짜에 실제로 받은 응답을 썼다.",
+        "",
+        "## 그 사이 바뀐 것",
+        "",
+        _table(
+            ["신규", "본문 변경(처리상태 포함)", "삭제(철회)", "요약문 정정", "목록에서 사라짐"],
+            [
+                [
+                    str(ev["new"]),
+                    str(ev["changed_text"]),
+                    str(ev["deleted"]),
+                    str(pair["summary_changed"]),
+                    str(rec["n_disappeared"]),
+                ]
+            ],
+        ),
+        "",
+        f"색인 문서는 {pair['n_docs_old']}건에서 {pair['n_docs_new']}건이 됐다. 갱신하기 전 색인은 "
+        f"{before['n_index']}건 중 {before['stale_text'] + before['stale_meta'] + before['zombie']}건"
+        f"({_pct(before['stale_rate'])})이 낡은 상태였다.",
+        "",
+        "## 한 번에 갱신한 뒤 남는 차이",
+        "",
+        "질의는 골든셋 v1·v2를 합친 "
+        f"{n_q}개이고, 상위 10건 집합이 전체 재구축과 다른 질의 수를 센다.",
+        "",
+        _table(
+            ["전략", "낡은 문서 비율", "검색 불일치(필터 없음)", "검색 불일치(계류 필터)"], body
+        ),
+        "",
+        "## 운영 명령으로 확인",
+        "",
+        f"`arc weekly` 로 증분 갱신한 색인과 캐시 없이 처음부터 만든 색인을 비교했다. 청크 {week['vectors']['n_common']:,}개 중 "
+        f"{week['vectors']['n_nonzero']}개의 벡터가 최대 {week['vectors']['max_abs']:.2e} 달랐고, 상위 10건 순서 불일치는 "
+        f"{week['retrieval']['order_mismatch']}/{week['retrieval']['n_queries']}(계류 필터 "
+        f"{week['retrieval_pending']['order_mismatch']}/{week['retrieval_pending']['n_queries']})였다.",
+        f"증분 갱신은 {upd['embedded_chunks']:,}개 청크를 다뤄 {upd['cache_misses']:,}개를 새로 임베딩했고, 전체 재구축은 "
+        f"{upd['n_chunks']:,}개를 모두 임베딩했다.",
+        "",
+        "## 되짚기가 맞는가",
+        "",
+        f"{d['new']} 스냅샷을 {rec['day']} 로 되짚은 문서와 그날 실제로 받은 문서를 의안별로 비교했다. "
+        f"{rec['n_compared']}건 중 {rec['n_mismatch']}건이 달랐다. 원인 필드(한 의안에 여럿일 수 있음): {fields}.",
+        "",
+    ]
+    path = reports / "live_sample.md"
+    path.write_text("\n".join(out) + "\n")
+    return path
+
+
 def render_all(results: Path, reports: Path) -> list[Path]:
     reports.mkdir(parents=True, exist_ok=True)
     out = []
-    for fn in (render_incremental, render_gate, render_leadtime):
+    for fn in (render_incremental, render_gate, render_leadtime, render_live_sample):
         p = fn(results, reports)
         if p is not None:
             out.append(p)
