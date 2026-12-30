@@ -323,6 +323,11 @@ def render_leadtime(results: Path, reports: Path) -> Path | None:
 # ------------------------------------------------------------------ 실제 스냅샷 두 개
 
 
+def _header_tail(header: str | None) -> str:
+    """머리줄에서 소관위·처리상태만 남긴다(표의 | 와 겹치지 않게 쉼표로 잇는다)."""
+    return ", ".join(header.split(" | ")[3:]) if header else "색인 제외"
+
+
 def render_live_sample(results: Path, reports: Path) -> Path | None:
     src = results / "live_sample"
     if not (src / "pair.json").exists():
@@ -366,7 +371,7 @@ def render_live_sample(results: Path, reports: Path) -> Path | None:
             ],
         ),
         "",
-        f"색인 문서는 {pair['n_docs_old']}건에서 {pair['n_docs_new']}건이 됐다. 갱신하기 전 색인은 "
+        f"색인 문서는 {pair['n_docs_old']:,}건에서 {pair['n_docs_new']:,}건이 됐다. 갱신하기 전 색인은 "
         f"{before['n_index']}건 중 {before['stale_text'] + before['stale_meta'] + before['zombie']}건"
         f"({_pct(before['stale_rate'])})이 낡은 상태였다.",
         "",
@@ -379,6 +384,11 @@ def render_live_sample(results: Path, reports: Path) -> Path | None:
             ["전략", "낡은 문서 비율", "검색 불일치(필터 없음)", "검색 불일치(계류 필터)"], body
         ),
         "",
+        *(
+            []
+            if ev["deleted"]
+            else ["삭제가 한 건도 없었으므로 삭제 경로는 이 비교로 확인되지 않는다.", ""]
+        ),
         "## 운영 명령으로 확인",
         "",
         f"`arc weekly` 로 증분 갱신한 색인과 캐시 없이 처음부터 만든 색인을 비교했다. 청크 {week['vectors']['n_common']:,}개 중 "
@@ -392,6 +402,17 @@ def render_live_sample(results: Path, reports: Path) -> Path | None:
         "",
         f"{d['new']} 스냅샷을 {rec['day']} 로 되짚은 문서와 그날 실제로 받은 문서를 의안별로 비교했다. "
         f"{rec['n_compared']}건 중 {rec['n_mismatch']}건이 달랐다. 원인 필드(한 의안에 여럿일 수 있음): {fields}.",
+        "",
+        _table(
+            ["의안번호", "그날 받은 머리줄", "되짚은 머리줄"],
+            [
+                [
+                    m["bill_no"],
+                    *(_header_tail(m[k]) for k in ("header_then", "header_reconstructed")),
+                ]
+                for m in rec["mismatches"]
+            ],
+        ),
         "",
     ]
     path = reports / "live_sample.md"

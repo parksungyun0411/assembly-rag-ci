@@ -1,0 +1,276 @@
+{
+  "old": "2026-10-28",
+  "new": "2026-12-30",
+  "reconstruct": {
+    "day": "2026-10-28",
+    "n_old": 737,
+    "n_compared": 737,
+    "n_disappeared": 0,
+    "n_mismatch": 11,
+    "mismatch_by_field": {
+      "committee": 10,
+      "committee_id": 10,
+      "committee_dt": 9,
+      "summary": 1
+    },
+    "mismatches": [
+      {
+        "bill_no": "2221976",
+        "fields": [
+          "committee",
+          "committee_id"
+        ],
+        "header_then": "의안번호 2221976 | 제안일 2026-10-20 | 박상혁의원 등 24인 | 소관위 재정경제기획위원회 | 처리상태 소관위 회부 2026-10-21",
+        "header_reconstructed": "의안번호 2221976 | 제안일 2026-10-20 | 박상혁의원 등 24인 | 소관위 미정 | 처리상태 접수 2026-10-20"
+      },
+      {
+        "bill_no": "2222091",
+        "fields": [
+          "summary"
+        ],
+        "header_then": "의안번호 2222091 | 제안일 2026-10-26 | 엄태영의원 등 10인 | 소관위 농림축산식품해양수산위원회 | 처리상태 소관위 회부 2026-10-27",
+        "header_reconstructed": "의안번호 2222091 | 제안일 2026-10-26 | 엄태영의원 등 10인 | 소관위 농림축산식품해양수산위원회 | 처리상태 소관위 회부 2026-10-27"
+      },
+      {
+        "bill_no": "2222116",
+        "fields": [
+          "committee",
+          "committee_dt",
+          "committee_id"
+        ],
+        "header_then": "의안번호 2222116 | 제안일 2026-10-27 | 서천호의원 등 17인 | 소관위 미정 | 처리상태 접수 2026-10-27",
+        "header_reconstructed": "의안번호 2222116 | 제안일 2026-10-27 | 서천호의원 등 17인 | 소관위 국회운영위원회 | 처리상태 소관위 회부 2026-10-28"
+      },
+      {
+        "bill_no": "2222121",
+        "fields": [
+          "committee",
+          "committee_dt",
+          "committee_id"
+        ],
+        "header_then": "의안번호 2222121 | 제안일 2026-10-27 | 최은석의원 등 10인 | 소관위 미정 | 처리상태 접수 2026-10-27",
+        "header_reconstructed": "의안번호 2222121 | 제안일 2026-10-27 | 최은석의원 등 10인 | 소관위 정무위원회 | 처리상태 소관위 회부 2026-10-28"
+      },
+      {
+        "bill_no": "2222126",
+        "fields": [
+          "committee",
+          "committee_dt",
+          "committee_id"
+        ],
+        "header_then": "의안번호 2222126 | 제안일 2026-10-27 | 임문영의원 등 13인 | 소관위 미정 | 처리상태 접수 2026-10-27",
+        "header_reconstructed": "의안번호 2222126 | 제안일 2026-10-27 | 임문영의원 등 13인 | 소관위 행정안전위원회 | 처리상태 소관위 회부 2026-10-28"
+      },
+      {
+        "bill_no": "2222131",
+        "fields": [
+          "committee",
+          "committee_dt",
+          "committee_id"
+        ],
+        "header_then": "의안번호 2222131 | 제안일 2026-10-27 | 곽상언의원 등 11인 | 소관위 미정 | 처리상태 접수 2026-10-27",
+        "header_reconstructed": "의안번호 2222131 | 제안일 2026-10-27 | 곽상언의원 등 11인 | 소관위 기후에너지환경노동위원회 | 처리상태 소관위 회부 2026-10-28"
+      },
+      {
+        "bill_no": "2222136",
+        "fields": [
+          "committee",
+          "committee_dt",
+          "committee_id"
+        ],
+        "header_then": "의안번호 2222136 | 제안일 2026-10-27 | 주철현의원 등 10인 | 소관위 미정 | 처리상태 접수 2026-10-27",
+        "header_reconstructed": "의안번호 2222136 | 제안일 2026-10-27 | 주철현의원 등 10인 | 소관위 문화체육관광위원회 | 처리상태 소관위 회부 2026-10-28"
+      },
+      {
+        "bill_no": "2222141",
+        "fields": [
+          "committee",
+          "committee_dt",
+          "committee_id"
+        ],
+        "header_then": "의안번호 2222141 | 제안일 2026-10-27 | 서범수의원 등 11인 | 소관위 미정 | 처리상태 접수 2026-10-27",
+        "header_reconstructed": "의안번호 2222141 | 제안일 2026-10-27 | 서범수의원 등 11인 | 소관위 국토교통위원회 | 처리상태 소관위 회부 2026-10-28"
+      },
+      {
+        "bill_no": "2222146",
+        "fields": [
+          "committee",
+          "committee_dt",
+          "committee_id"
+        ],
+        "header_then": "의안번호 2222146 | 제안일 2026-10-27 | 문진석의원 등 10인 | 소관위 미정 | 처리상태 접수 2026-10-27",
+        "header_reconstructed": "의안번호 2222146 | 제안일 2026-10-27 | 문진석의원 등 10인 | 소관위 재정경제기획위원회 | 처리상태 소관위 회부 2026-10-28"
+      },
+      {
+        "bill_no": "2222151",
+        "fields": [
+          "committee",
+          "committee_dt",
+          "committee_id"
+        ],
+        "header_then": "의안번호 2222151 | 제안일 2026-10-27 | 최수진의원 등 13인 | 소관위 미정 | 처리상태 접수 2026-10-27",
+        "header_reconstructed": "의안번호 2222151 | 제안일 2026-10-27 | 최수진의원 등 13인 | 소관위 재정경제기획위원회 | 처리상태 소관위 회부 2026-10-28"
+      },
+      {
+        "bill_no": "2222156",
+        "fields": [
+          "committee",
+          "committee_dt",
+          "committee_id"
+        ],
+        "header_then": "의안번호 2222156 | 제안일 2026-10-27 | 서미화의원 등 16인 | 소관위 미정 | 처리상태 접수 2026-10-27",
+        "header_reconstructed": "의안번호 2222156 | 제안일 2026-10-27 | 서미화의원 등 16인 | 소관위 보건복지위원회 | 처리상태 소관위 회부 2026-10-28"
+      }
+    ]
+  },
+  "pair": {
+    "events": {
+      "new": 422,
+      "changed_text": 262,
+      "changed_meta": 0,
+      "deleted": 0
+    },
+    "summary_changed": 1,
+    "n_docs_old": 728,
+    "n_docs_new": 1150,
+    "n_queries": 129,
+    "strategies": {
+      "full": {
+        "n_index": 1150,
+        "n_truth": 1150,
+        "stale_text": 0,
+        "stale_meta": 0,
+        "zombie": 0,
+        "missing": 0,
+        "stale_rate": 0.0,
+        "missing_rate": 0.0,
+        "retrieval": {
+          "n_queries": 129,
+          "k": 10,
+          "pending_only": false,
+          "set_mismatch": 0,
+          "order_mismatch": 0,
+          "top1_mismatch": 0,
+          "set_mismatch_rate": 0.0,
+          "order_mismatch_rate": 0.0,
+          "top1_mismatch_rate": 0.0,
+          "mean_jaccard": 1.0
+        },
+        "retrieval_pending": {
+          "n_queries": 129,
+          "k": 10,
+          "pending_only": true,
+          "set_mismatch": 0,
+          "order_mismatch": 0,
+          "top1_mismatch": 0,
+          "set_mismatch_rate": 0.0,
+          "order_mismatch_rate": 0.0,
+          "top1_mismatch_rate": 0.0,
+          "mean_jaccard": 1.0
+        }
+      },
+      "no_delete": {
+        "n_index": 1150,
+        "n_truth": 1150,
+        "stale_text": 0,
+        "stale_meta": 0,
+        "zombie": 0,
+        "missing": 0,
+        "stale_rate": 0.0,
+        "missing_rate": 0.0,
+        "retrieval": {
+          "n_queries": 129,
+          "k": 10,
+          "pending_only": false,
+          "set_mismatch": 0,
+          "order_mismatch": 0,
+          "top1_mismatch": 0,
+          "set_mismatch_rate": 0.0,
+          "order_mismatch_rate": 0.0,
+          "top1_mismatch_rate": 0.0,
+          "mean_jaccard": 1.0
+        },
+        "retrieval_pending": {
+          "n_queries": 129,
+          "k": 10,
+          "pending_only": true,
+          "set_mismatch": 0,
+          "order_mismatch": 0,
+          "top1_mismatch": 0,
+          "set_mismatch_rate": 0.0,
+          "order_mismatch_rate": 0.0,
+          "top1_mismatch_rate": 0.0,
+          "mean_jaccard": 1.0
+        }
+      },
+      "no_change": {
+        "n_index": 1150,
+        "n_truth": 1150,
+        "stale_text": 262,
+        "stale_meta": 0,
+        "zombie": 0,
+        "missing": 0,
+        "stale_rate": 0.22782608695652173,
+        "missing_rate": 0.0,
+        "retrieval": {
+          "n_queries": 129,
+          "k": 10,
+          "pending_only": false,
+          "set_mismatch": 29,
+          "order_mismatch": 70,
+          "top1_mismatch": 0,
+          "set_mismatch_rate": 0.2248062015503876,
+          "order_mismatch_rate": 0.5426356589147286,
+          "top1_mismatch_rate": 0.0,
+          "mean_jaccard": 0.9579516091143998
+        },
+        "retrieval_pending": {
+          "n_queries": 129,
+          "k": 10,
+          "pending_only": true,
+          "set_mismatch": 65,
+          "order_mismatch": 88,
+          "top1_mismatch": 11,
+          "set_mismatch_rate": 0.5038759689922481,
+          "order_mismatch_rate": 0.6821705426356589,
+          "top1_mismatch_rate": 0.08527131782945736,
+          "mean_jaccard": 0.861687256352099
+        }
+      },
+      "new_only": {
+        "n_index": 1150,
+        "n_truth": 1150,
+        "stale_text": 262,
+        "stale_meta": 0,
+        "zombie": 0,
+        "missing": 0,
+        "stale_rate": 0.22782608695652173,
+        "missing_rate": 0.0,
+        "retrieval": {
+          "n_queries": 129,
+          "k": 10,
+          "pending_only": false,
+          "set_mismatch": 29,
+          "order_mismatch": 70,
+          "top1_mismatch": 0,
+          "set_mismatch_rate": 0.2248062015503876,
+          "order_mismatch_rate": 0.5426356589147286,
+          "top1_mismatch_rate": 0.0,
+          "mean_jaccard": 0.9579516091143998
+        },
+        "retrieval_pending": {
+          "n_queries": 129,
+          "k": 10,
+          "pending_only": true,
+          "set_mismatch": 65,
+          "order_mismatch": 88,
+          "top1_mismatch": 11,
+          "set_mismatch_rate": 0.5038759689922481,
+          "order_mismatch_rate": 0.6821705426356589,
+          "top1_mismatch_rate": 0.08527131782945736,
+          "mean_jaccard": 0.861687256352099
+        }
+      }
+    }
+  }
+}
