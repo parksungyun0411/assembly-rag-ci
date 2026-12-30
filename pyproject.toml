@@ -1,7 +1,7 @@
 [project]
 name = "assembly-rag-ci"
 version = "0.1.0"
-description = "국회 의안 검색 색인의 증분 갱신 정합성과 PR 평가 게이트의 검출력·오탐률 측정"
+description = "국회 의안 검색 색인의 증분 갱신 정합성과 PR 평가 게이트의 검출률·재실행 실패율 측정"
 readme = "README.md"
 license = { text = "MIT" }
 authors = [{ name = "박성윤" }]

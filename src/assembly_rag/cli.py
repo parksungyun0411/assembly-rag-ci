@@ -117,6 +117,14 @@ def _update(
     from assembly_rag.incremental import apply_update
     from assembly_rag.index import VectorIndex
 
+    meta = snap / "meta.json"
+    runs = json.loads(meta.read_text()).get("runs", []) if meta.exists() else []
+    since = [r["since"] for r in runs if r.get("since")]
+    if since:
+        sys.exit(
+            f"{snap} 은 {since[0]} 이후 발의분만 받은 스냅샷입니다(--since). 색인의 나머지 의안이 모두 "
+            "삭제로 처리되므로 갱신하지 않습니다. --since 없이 다시 받으세요"
+        )
     idx = VectorIndex.load(index_dir) if VectorIndex.exists(index_dir) else VectorIndex()
     fresh = len(idx) == 0
     prev_as_of = idx.state.get("as_of")
@@ -319,7 +327,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     c = sub.add_parser("collect", help="22대 발의법률안 전체 수집(인증키 필요)")
     c.add_argument("--date", default="")
-    c.add_argument("--since", default="", help="이 날짜(YYYY-MM-DD) 이후 발의분만")
+    c.add_argument(
+        "--since",
+        default="",
+        help="이 날짜(YYYY-MM-DD) 이후 발의분만. update·weekly 에는 쓸 수 없다",
+    )
     c.add_argument("--refetch-summaries", action="store_true")
     c.set_defaults(func=cmd_collect)
 
@@ -381,7 +393,7 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--out", default="results/planted")
     c.set_defaults(func=cmd_planted)
 
-    c = sub.add_parser("reruns", help="같은 커밋 게이트 반복 실행(오탐률)")
+    c = sub.add_parser("reruns", help="같은 커밋 게이트 반복 실행(재실행 실패율)")
     c.add_argument("--n", type=int, default=20)
     c.add_argument("--warm", action="store_true", help="임베딩 캐시를 유지(기본은 매번 빈 캐시)")
     c.add_argument("--gate", default=str(GATE))

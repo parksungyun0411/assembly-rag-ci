@@ -1,5 +1,5 @@
 # PR 게이트 판정 규칙. 심어 둔 회귀·반복 실행을 돌리기 전(2026-10-28)에 정했다.
-# 바꾸면 검출률·오탐률 측정을 다시 해야 한다.
+# 바꾸면 검출률·재실행 실패율 측정을 다시 해야 한다.
 golden_dir: data/golden/v1
 corpus:
   path: data/gate/v1/bills.jsonl

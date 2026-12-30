@@ -160,7 +160,7 @@ def render_incremental(results: Path, reports: Path) -> Path | None:
 
 
 def render_gate(results: Path, reports: Path) -> Path | None:
-    out = ["# 게이트 신뢰도: 검출률과 오탐률", ""]
+    out = ["# 게이트 신뢰도: 검출률과 같은 커밋 재실행 실패율", ""]
     for version, suffix in (("v1", ""), ("v2", "-v2")):
         out += _gate_sections(results, version, suffix)
     if len(out) == 2:
@@ -172,7 +172,7 @@ def render_gate(results: Path, reports: Path) -> Path | None:
 
 
 def _either_gate(results: Path) -> list[str]:
-    """gate.yml 은 두 골든셋 판정 중 하나라도 실패하면 막는다. 그 기준의 검출률·오탐률."""
+    """gate.yml 은 두 골든셋 판정 중 하나라도 실패하면 막는다. 그 기준의 검출·실패 수."""
     out = []
     for name, flag, label in (("planted", "detected", "검출"), ("reruns", "failed", "실패")):
         key = "name" if name == "planted" else "run"
@@ -181,7 +181,9 @@ def _either_gate(results: Path) -> list[str]:
         if not a or sorted(a) != sorted(b):
             continue
         k = sum(1 for x in a if a[x] or b[x])
-        out.append(f"- {label} {_wilson_txt(k, len(a))}")
+        # 로컬 반복은 결정적이라 독립 표본이 아니다. 구간을 붙이지 않는다
+        txt = _wilson_txt(k, len(a)) if name == "planted" else f"{k}/{len(a)}"
+        out.append(f"- {label} {txt}")
     return (
         ["## 두 골든셋 중 하나라도 실패하면 막을 때 (gate.yml 의 판정)", "", *out, ""]
         if out
@@ -245,9 +247,10 @@ def _gate_sections(results: Path, version: str, suffix: str) -> list[str]:
         changed = Counter(r.get("changed_rankings") for r in valid)
         walls = [r["wall_seconds"] for r in valid if r.get("wall_seconds")]
         out += [
-            f"## 같은 커밋 반복 실행 (오탐률, 골든셋 {version})",
+            f"## 같은 커밋 재실행 실패율 (로컬, 골든셋 {version})",
             "",
-            f"실패 {_wilson_txt(k, len(valid))}. 매번 빈 임베딩 캐시로 코퍼스 전체를 다시 임베딩했다.",
+            f"실패 {k}/{len(valid)}. 한 머신에서 매번 빈 임베딩 캐시로 코퍼스 전체를 다시 임베딩했다.",
+            "같은 머신에서 같은 코드를 되풀이한 것이라 독립 표본으로 보지 않고, 구간도 적지 않는다.",
             f"기준선과 순위가 달라진 질의 수 분포: {dict(changed)}. 1회 소요 중앙값 {statistics.median(walls):.0f}초."
             if walls
             else "",
@@ -283,7 +286,7 @@ def render_leadtime(results: Path, reports: Path) -> Path | None:
             ]
             return f"{statistics.median(v):.1f}" if v else "-"
 
-        misses = [r["embedding"]["misses"] for r in rs if r.get("embedding")]
+        misses = [r["embedding"]["cache_misses_total"] for r in rs if r.get("embedding")]
         body.append(
             [
                 names[cond],
@@ -309,13 +312,129 @@ def render_leadtime(results: Path, reports: Path) -> Path | None:
                 "모델 적재",
                 "품질 평가",
                 "증분 정합성",
+                "임베딩한 청크 수(두 단계 합계)",
+            ],
+            body,
+        ),
+        "",
+        "임베딩한 청크 수는 품질 평가와 증분 정합성 검사에서 캐시에 없어 새로 임베딩한 청크를 더한 값이다.",
+        "",
+    ]
+    path = reports / "leadtime.md"
+    path.write_text("\n".join(out) + "\n")
+    return path
+
+
+# ------------------------------------------------------------------ GitHub 러너
+
+
+def _spread(xs: list[float]) -> str:
+    if len(xs) == 1:
+        return f"{xs[0]:.1f}"
+    return f"{statistics.median(xs):.1f} ({min(xs):.1f}~{max(xs):.1f})"
+
+
+def render_actions(results: Path, reports: Path) -> Path | None:
+    rows = _load(results / "actions" / "rows.jsonl")
+    if not rows:
+        return None
+    jobs = _load(results / "actions" / "jobs.jsonl")
+    gates = {"v1": "gate", "v2": "gate-v2"}
+    by = {
+        (w, v): [r for r in rows if r["workflow"] == w and r["gate"] == g]
+        for w in ("gate", "planted", "gate-reruns")
+        for v, g in gates.items()
+    }
+
+    body = []
+    for w, label in (("planted", "심은 회귀 검출"), ("gate-reruns", "같은 커밋 재실행 실패")):
+        blocked = {v: {r["name"] for r in by[w, v] if not r["pass"]} for v in gates}
+        n = len(by[w, "v1"])
+        counts = [len(blocked["v1"]), len(blocked["v2"]), len(blocked["v1"] | blocked["v2"])]
+        body.append([label, *(_wilson_txt(k, n) for k in counts)])
+    differs = []
+    for v, suffix in (("v1", ""), ("v2", "-v2")):
+        local = {r["name"]: r for r in _load(results / f"planted{suffix}" / "rows.jsonl")}
+        for r in by["planted", v]:
+            x = local[r["name"]]
+            if x["detected"] == r["pass"] or x["reasons"] != r["reasons"]:
+                differs.append(f"{r['name']}({v})")
+    reruns = by["gate-reruns", "v1"] + by["gate-reruns", "v2"]
+    same = all(len({json.dumps(r["metrics"]) for r in by["gate-reruns", v]}) == 1 for v in gates)
+    out = [
+        "# GitHub 러너에서 돌린 게이트",
+        "",
+        f"커밋 `{rows[0]['head'][:7]}` 의 수동 실행 결과(`results/actions/`)를 집계했다.",
+        "",
+        "## 판정",
+        "",
+        _table(["측정", "v1", "v2", "하나라도 실패하면 막음"], body),
+        "",
+        f"- 심은 회귀의 판정이나 실패 이유가 로컬과 다른 패치: {', '.join(differs) or '없음'}",
+        f"- 반복 실행의 지표 값: {'골든셋마다 모두 같음' if same else '실행마다 다름'}. "
+        f"기준선과 순위가 달라진 질의가 있는 판정: {sum(r['changed_rankings'] > 0 for r in reruns)}/{len(reruns)}",
+        "",
+        "## 단계별 소요 시간(초)",
+        "",
+        "여러 번 돌린 것은 중앙값(최소~최대)이다.",
+        "",
+    ]
+    body = []
+    for w in ("gate", "gate-reruns"):
+        for v in gates:
+            rs = by[w, v]
+            steps = (
+                _spread([r["timings"][k] for r in rs])
+                for k in ("total", "load_model", "evaluate", "consistency")
+            )
+            chunks = statistics.median(r["embedded_chunks"] for r in rs)
+            body.append([w, v, str(len(rs)), *steps, f"{chunks:,.0f}"])
+    out += [
+        _table(
+            [
+                "워크플로",
+                "골든셋",
+                "횟수",
+                "전체",
+                "모델 적재",
+                "품질 평가",
+                "증분 정합성",
                 "임베딩한 청크 수",
             ],
             body,
         ),
         "",
+        "## 반복 실행의 CPU별 소요 시간(초)",
+        "",
     ]
-    path = reports / "leadtime.md"
+    cpus: dict[str, list[dict[str, Any]]] = {}
+    for r in reruns:
+        cpus.setdefault(r["cpu"], []).append(r)
+    body = []
+    for cpu, rs in cpus.items():
+        t = {v: [r["timings"]["total"] for r in rs if r["gate"] == g] for v, g in gates.items()}
+        both = statistics.median(t["v1"] + t["v2"])
+        body.append([cpu, str(len(t["v1"])), _spread(t["v1"]), _spread(t["v2"]), f"{both:.1f}"])
+    body.sort(key=lambda r: float(r[-1]))
+    out += [
+        _table(["CPU", "작업", "v1", "v2", "v1·v2 합친 중앙값"], body),
+        "",
+        "## 작업 전체 시간(초)",
+        "",
+        "체크아웃과 의존성 설치를 포함한다. 결과를 모으는 작업은 뺐다.",
+        "",
+    ]
+    body = []
+    for w in ("gate", "planted", "gate-reruns"):
+        secs = [
+            j["seconds"]
+            for j in jobs
+            if j["workflow"] == w and j["job"] not in ("list", "summarize")
+        ]
+        rng = f"{min(secs)}~{max(secs)}" if len(secs) > 1 else "-"
+        body.append([w, str(len(secs)), f"{statistics.median(secs):.0f}", rng])
+    out += [_table(["워크플로", "작업", "중앙값", "최소~최대"], body), ""]
+    path = reports / "actions.md"
     path.write_text("\n".join(out) + "\n")
     return path
 
@@ -423,7 +542,13 @@ def render_live_sample(results: Path, reports: Path) -> Path | None:
 def render_all(results: Path, reports: Path) -> list[Path]:
     reports.mkdir(parents=True, exist_ok=True)
     out = []
-    for fn in (render_incremental, render_gate, render_leadtime, render_live_sample):
+    for fn in (
+        render_incremental,
+        render_gate,
+        render_leadtime,
+        render_actions,
+        render_live_sample,
+    ):
         p = fn(results, reports)
         if p is not None:
             out.append(p)

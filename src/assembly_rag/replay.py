@@ -73,7 +73,6 @@ def replay(
     k = cfg.retrieval.depth
     pdt = {b["bill_id"]: b.get("propose_dt") or "" for b in bills}
     first = render_corpus(bills, start)
-    base = build_full(first, encoder, cfg, start)
     indexes: dict[str, VectorIndex] = {}
     for name in strategies:
         idx = VectorIndex()
@@ -119,7 +118,6 @@ def replay(
             log(
                 f"[replay] {day} 문서 {len(truth)}건, 누적 이벤트 {cum} ({time.perf_counter() - t0:.0f}s)"
             )
-    del base
     return rows
 
 
